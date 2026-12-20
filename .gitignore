@@ -44,3 +44,12 @@ dist/
 nbproject/private/
 CardPartner/nbproject/project.properties
 *.html
+
+# =========================
+# Frontend (React + Vite)
+# =========================
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+!frontend/index.html

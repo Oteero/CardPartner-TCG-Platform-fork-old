@@ -10,6 +10,7 @@ import com.google.gson.JsonParser;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.ArrayList;
@@ -17,93 +18,98 @@ import java.util.List;
 
 public class OptcgAPI {
 
-    private static final String API_URL = "https://www.optcgapi.com/api/allSetCards/";
+    private static final String[] API_URLS = {
+        "https://www.optcgapi.com/api/allSetCards/",
+        "https://www.optcgapi.com/api/allSTCards/",
+        "https://www.optcgapi.com/api/allPromos/"
+    };
 
     public static String sincronizarBaseDeDatos() {
         try {
-            System.out.println("Iniciando conexión con OPTCG API (Versión Definitiva con Artes Alternativos)...");
-            URL url = new URL(API_URL);
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-            
-            // 15 segundos para que la API acepte la conexión
-            conn.setConnectTimeout(15000); 
-            // 60 segundos de tiempo máximo de "silencio" (espera entre paquetes de datos)
-            conn.setReadTimeout(40000);
-
-            if (conn.getResponseCode() != 200) {
-                return "Error de conexión: HTTP " + conn.getResponseCode();
-            }
-
-            // 1. Leer el JSON gigante
-            BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
-            StringBuilder responseStr = new StringBuilder();
-            String line;
-            while ((line = br.readLine()) != null) {
-                responseStr.append(line);
-            }
-            br.close();
-
-            // 2. Parsear el texto con GSON
-            JsonArray jsonArray = JsonParser.parseString(responseStr.toString()).getAsJsonArray();
+            System.out.println("Iniciando sincronización completa con OPTCG API (Sets + Starter Decks + Promos)...");
             CartaDAO cartaDAO = new CartaDAO();
             int cartasInsertadas = 0;
 
-            // Un "cerebro" temporal para recordar qué cartas hemos visto ya hoy (Artes Alternativos)
+            // Contador compartido entre los 3 endpoints para no sobrescribir reimpresiones/artes alternativos
             HashMap<String, Integer> conteoCartas = new HashMap<>();
+            List<String> resumen = new ArrayList<>();
 
-            // 3. Recorrer el Array
-            for (JsonElement element : jsonArray) {
-                JsonObject jsonCarta = element.getAsJsonObject();
+            for (String endpoint : API_URLS) {
+                int insertadasEndpoint = 0;
+                try {
+                    URL url = URI.create(endpoint).toURL();
+                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(45000);
 
-                // Evitar cartas sin ID o valores nulos de la API
-                if (!jsonCarta.has("card_set_id") || jsonCarta.get("card_set_id").isJsonNull()) {
-                    continue;
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        System.err.println("[OPTCG API] Aviso: HTTP " + code + " en " + endpoint);
+                        resumen.add(endpoint + ": HTTP " + code);
+                        continue;
+                    }
+
+                    StringBuilder responseStr = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            responseStr.append(line);
+                        }
+                    }
+
+                    JsonArray jsonArray = JsonParser.parseString(responseStr.toString()).getAsJsonArray();
+
+                    for (JsonElement element : jsonArray) {
+                        JsonObject jsonCarta = element.getAsJsonObject();
+
+                        if (!jsonCarta.has("card_set_id") || jsonCarta.get("card_set_id").isJsonNull()) {
+                            continue;
+                        }
+                        String idBase = jsonCarta.get("card_set_id").getAsString().trim();
+                        if (idBase.equals("NULL") || idBase.isEmpty()) {
+                            continue;
+                        }
+
+                        int apariciones = conteoCartas.getOrDefault(idBase, 0);
+                        String idFinal = idBase;
+                        String nombreOriginal = obtenerTexto(jsonCarta, "card_name", "Desconocido");
+                        String nombreFinal = nombreOriginal;
+
+                        if (apariciones > 0) {
+                            idFinal = idBase + "_p" + apariciones;
+                            nombreFinal = nombreOriginal + " (Arte Alternativo " + apariciones + ")";
+                        }
+                        conteoCartas.put(idBase, apariciones + 1);
+
+                        Carta carta = new Carta();
+                        carta.setIdCarta(idFinal);
+                        carta.setNombreCarta(nombreFinal);
+                        carta.setImagen(obtenerTexto(jsonCarta, "card_image", null));
+                        carta.setArquetipo(obtenerTexto(jsonCarta, "sub_types", null));
+                        carta.setTipo(mapearTipo(obtenerTexto(jsonCarta, "card_type", "")));
+                        carta.setColor(extraerYTraducirColores(jsonCarta.get("card_color")));
+                        carta.setAtributoCarta(mapearAtributo(obtenerTexto(jsonCarta, "attribute", "")));
+                        carta.setCoste(obtenerEnteroSeguro(obtenerTexto(jsonCarta, "card_cost", "0")));
+                        carta.setPoder(obtenerEnteroSeguro(obtenerTexto(jsonCarta, "card_power", "0")));
+                        carta.setPrecio((float) obtenerNumero(jsonCarta, "market_price", 0.0));
+
+                        cartaDAO.insertarOActualizarCarta(carta);
+                        insertadasEndpoint++;
+                        cartasInsertadas++;
+                    }
+
+                    String label = endpoint.substring(endpoint.indexOf("/api/") + 5).replace("/", "");
+                    resumen.add(label + ": " + insertadasEndpoint);
+                    System.out.println("[OPTCG API] " + label + " sincronizado: " + insertadasEndpoint + " cartas.");
+                } catch (Exception ex) {
+                    System.err.println("[OPTCG API] Error en " + endpoint + ": " + ex.getMessage());
+                    resumen.add(endpoint + ": ERROR");
                 }
-                String idBase = jsonCarta.get("card_set_id").getAsString();
-                if (idBase.equals("NULL") || idBase.isEmpty()) {
-                    continue;
-                }
-
-                // Lógica de Artes Alternativos
-                int apariciones = conteoCartas.getOrDefault(idBase, 0);
-                String idFinal = idBase;
-                String nombreOriginal = obtenerTexto(jsonCarta, "card_name", "Desconocido");
-                String nombreFinal = nombreOriginal;
-
-                if (apariciones > 0) {
-                    // Si ya existe en esta pasada, le ponemos el sufijo "_p1", "_p2", etc.
-                    idFinal = idBase + "_p" + apariciones;
-                    nombreFinal = nombreOriginal + " (Arte Alternativo " + apariciones + ")";
-                }
-                
-                // Sumamos 1 al contador para esta carta específica
-                conteoCartas.put(idBase, apariciones + 1);
-
-                Carta carta = new Carta();
-                carta.setIdCarta(idFinal); 
-                carta.setNombreCarta(nombreFinal); 
-                
-                carta.setImagen(obtenerTexto(jsonCarta, "card_image", null));
-                carta.setArquetipo(obtenerTexto(jsonCarta, "sub_types", null));
-                
-                // Traducción y mapeo (NUEVO MAPEO DE COLOR)
-                carta.setTipo(mapearTipo(obtenerTexto(jsonCarta, "card_type", "")));
-                carta.setColor(extraerYTraducirColores(jsonCarta.get("card_color")));
-                carta.setAtributoCarta(mapearAtributo(obtenerTexto(jsonCarta, "attribute", "")));
-
-                // Conversión segura de números
-                carta.setCoste(obtenerEnteroSeguro(obtenerTexto(jsonCarta, "card_cost", "0")));
-                carta.setPoder(obtenerEnteroSeguro(obtenerTexto(jsonCarta, "card_power", "0")));
-                carta.setPrecio((float) obtenerNumero(jsonCarta, "market_price", 0.0));
-
-                // 4. Guardar en Base de Datos
-                cartaDAO.insertarOActualizarCarta(carta);
-                cartasInsertadas++;
             }
 
-            return "¡Éxito! Se han sincronizado " + cartasInsertadas + " cartas desde la API incluyendo Artes Alternativos.";
+            return "¡Éxito! Se han sincronizado " + cartasInsertadas + " cartas totales (" + String.join(", ", resumen) + ").";
 
         } catch (Exception e) {
             e.printStackTrace();

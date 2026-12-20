@@ -2,8 +2,6 @@ package controladores;
 
 import datos.UsuarioDAO;
 import modelo.Usuario;
-import java.security.MessageDigest;
-import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.io.InputStream;
 import jakarta.servlet.ServletException;
@@ -23,8 +21,8 @@ public class RegistroServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        // Si intentan entrar por URL, los devolvemos al formulario visual
-        response.sendRedirect(request.getContextPath() + "/Views/register.jsp");
+        // Servimos la vista del formulario pasando por el controlador (MVC)
+        request.getRequestDispatcher("/Views/register.jsp").forward(request, response);
     }
 
     @Override
@@ -39,17 +37,17 @@ public class RegistroServlet extends HttpServlet {
         // 1. Validar que no haya campos vacíos
         if (apodo == null || email == null || passwordPlana == null || repetirPassword == null
                 || apodo.trim().isEmpty() || email.trim().isEmpty() || passwordPlana.trim().isEmpty()) {
-            response.sendRedirect("Views/register.jsp?error=campos_vacios");
+            response.sendRedirect(request.getContextPath() + "/RegistroServlet?error=campos_vacios");
             return;
         }
 
         // 2. Validar que las contraseñas coinciden
         if (!passwordPlana.equals(repetirPassword)) {
-            response.sendRedirect("Views/register.jsp?error=passwords");
+            response.sendRedirect(request.getContextPath() + "/RegistroServlet?error=passwords");
             return;
         }
 
-        String passwordHasheada = hashearConSHA256(passwordPlana);
+        String passwordHasheada = PasswordUtil.hashPassword(passwordPlana);
 
         Usuario nuevoUsuario = new Usuario();
         nuevoUsuario.setApodoUsuario(apodo);
@@ -71,7 +69,7 @@ public class RegistroServlet extends HttpServlet {
             
             // Comprobamos si el email ya existe ANTES de intentar registrar
             if (usuarioDAO.existeEmail(email)) {
-                response.sendRedirect("Views/register.jsp?error=emailexiste");
+                response.sendRedirect(request.getContextPath() + "/RegistroServlet?error=emailexiste");
                 return;
             }
 
@@ -94,31 +92,13 @@ public class RegistroServlet extends HttpServlet {
                 response.sendRedirect(request.getContextPath() + "/UsuarioServlet?accion=mi_perfil&exito=bienvenida");
                 
             } else {
-                response.sendRedirect("Views/register.jsp?error=db");
+                response.sendRedirect(request.getContextPath() + "/RegistroServlet?error=db");
             }
 
         } catch (SQLException e) {
             System.err.println("Error crítico en RegistroServlet: " + e.getMessage());
             request.setAttribute("mensajeError", "Problemas técnicos al crear su cuenta. Inténtelo más tarde.");
             request.getRequestDispatcher("/Views/error.jsp").forward(request, response);
-        }
-    }
-
-    private String hashearConSHA256(String passwordPlana) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hashBytes = digest.digest(passwordPlana.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hexString = new StringBuilder(2 * hashBytes.length);
-            for (byte b : hashBytes) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) {
-                    hexString.append('0');
-                }
-                hexString.append(hex);
-            }
-            return hexString.toString();
-        } catch (Exception e) {
-            throw new RuntimeException("Error al hashear la contraseña", e);
         }
     }
 }

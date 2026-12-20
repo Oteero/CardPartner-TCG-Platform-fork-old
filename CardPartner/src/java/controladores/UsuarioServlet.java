@@ -5,9 +5,7 @@ import datos.UsuarioDAO;
 import modelo.Mazo;
 import modelo.Usuario;
 
-//Para el hasheo
-import java.security.MessageDigest;
-import java.nio.charset.StandardCharsets;
+// Autenticación y hash seguro con PBKDF2 + salt mediante PasswordUtil
 
 
 import java.io.IOException;
@@ -48,7 +46,7 @@ public class UsuarioServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
 
         if (session == null || session.getAttribute("usuarioActivo") == null) {
-            response.sendRedirect(request.getContextPath() + "/Views/login.jsp?error=necesitas_login");
+            response.sendRedirect(request.getContextPath() + "/LoginServlet?error=necesitas_login");
             return;
         }
 
@@ -199,18 +197,15 @@ public class UsuarioServlet extends HttpServlet {
                 return;
             }
 
-            // 1. Transformamos la contraseña actual que ha escrito al formato Hash
-            String hashActual = hashearConSHA256(passActual);
-            
-            // 2. Comparamos los hashes (Hash del formulario VS Hash de la sesión)
-            if (hashActual.equals(usuario.getPassword())) {
+            // 1. Verificamos la contraseña actual contra el hash PBKDF2 con salt almacenado en sesión
+            if (PasswordUtil.verifyPassword(passActual, usuario.getPassword())) {
                 
-                // 3. Hasheamos la NUEVA contraseña ANTES de mandarla al DAO
-                String hashNuevo = hashearConSHA256(passNueva);
+                // 2. Hasheamos la NUEVA contraseña con un nuevo salt aleatorio ANTES de mandarla al DAO
+                String hashNuevo = PasswordUtil.hashPassword(passNueva);
                 
                 UsuarioDAO usuarioDAO = new UsuarioDAO();
                 
-                // 4. Mandamos el Hash a la BD, no el texto plano
+                // 3. Mandamos el Hash a la BD, no el texto plano
                 if (usuarioDAO.actualizarPassword(usuario.getIdUsuario(), hashNuevo)) {
                     
                     // Actualizamos la sesión para que no se le cierre la cuenta
@@ -257,30 +252,6 @@ public class UsuarioServlet extends HttpServlet {
             response.sendRedirect("UsuarioServlet?accion=mi_perfil&exito=perfil_actualizado");
         } else {
             response.sendRedirect("UsuarioServlet?accion=mi_perfil&error=perfil_fail");
-        }
-    }
-    
-    private String hashearConSHA256(String passwordPlana) {
-        try {
-            // Le pedimos a Java que use el algoritmo SHA-256
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-
-            // Convertimos la contraseña en bytes y la hasheamos
-            byte[] hashBytes = digest.digest(passwordPlana.getBytes(StandardCharsets.UTF_8));
-
-            // Convertimos los bytes del hash a texto hexadecimal (para poder guardarlo en el VARCHAR de tu BD)
-            StringBuilder hexString = new StringBuilder(2 * hashBytes.length);
-            for (byte b : hashBytes) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) {
-                    hexString.append('0');
-                }
-                hexString.append(hex);
-            }
-            return hexString.toString(); // Esto devuelve un texto de 64 caracteres
-
-        } catch (Exception e) {
-            throw new RuntimeException("Error al hashear la contraseña", e);
         }
     }
 }

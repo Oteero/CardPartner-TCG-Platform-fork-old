@@ -6,192 +6,203 @@
 <%@page import="modelo.Usuario"%>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%
-    // ==========================================
-    // 1. SEGURIDAD Y CARGA DE DATOS
-    // ==========================================
     Usuario usuarioLogueado = (Usuario) session.getAttribute("usuarioActivo");
-    if (usuarioLogueado == null) {
-        response.sendRedirect(request.getContextPath() + "/Views/login.jsp");
-        return;
-    }
-
     List<Carta> catalogo = (List<Carta>) request.getAttribute("catalogo");
-    if (catalogo == null) {
-        response.sendRedirect(request.getContextPath() + "/DeckBuilderServlet");
+    if (usuarioLogueado == null || catalogo == null) {
+        request.setAttribute("mensajeError", "Debes iniciar sesión y acceder al constructor desde el menú principal.");
+        request.getRequestDispatcher("/Views/error.jsp").forward(request, response);
         return;
     }
 
-    // Datos de paginación y filtros
     Integer paginaActual = (Integer) request.getAttribute("paginaActual");
     Integer totalPaginas = (Integer) request.getAttribute("totalPaginas");
+    if (paginaActual == null) paginaActual = 1;
+    if (totalPaginas == null) totalPaginas = 1;
     String colorFiltro = (request.getAttribute("colorFiltro") != null) ? (String) request.getAttribute("colorFiltro") : "";
     String tipoFiltro = (request.getAttribute("tipoFiltro") != null) ? (String) request.getAttribute("tipoFiltro") : "";
 
-    // Mazo temporal (Carrito) y Líder
     List<Carta> mazoTemporal = (List<Carta>) session.getAttribute("mazoTemporal");
     if (mazoTemporal == null) mazoTemporal = new ArrayList<>();
     Carta lider = (Carta) session.getAttribute("liderSeleccionado");
 
-    // Recuperar datos para edición/copia (incluyendo el WINRATE FLOAT)
-    String nombrePrevio = (session.getAttribute("mazoNombrePrevio") != null) ? (String)session.getAttribute("mazoNombrePrevio") : "";
-    String descPrevia = (session.getAttribute("mazoDescripcionPrevio") != null) ? (String)session.getAttribute("mazoDescripcionPrevio") : "";
-    String visibilidadPrevia = (session.getAttribute("mazoVisibilidadPrevia") != null) ? (String)session.getAttribute("mazoVisibilidadPrevia") : "Público";
-    Float winratePrevio = (session.getAttribute("mazoWinratePrevio") != null) ? (Float)session.getAttribute("mazoWinratePrevio") : 0.0f;
-
-    // Agrupación para la lista lateral
     Map<String, Integer> conteoMazo = new HashMap<>();
     Map<String, Carta> mapaCartasMazo = new HashMap<>();
     for (Carta c : mazoTemporal) {
-        String idBase = c.getIdCarta().split("_")[0]; 
-        conteoMazo.put(idBase, conteoMazo.getOrDefault(idBase, 0) + 1);
-        if(!mapaCartasMazo.containsKey(idBase)) {
-            mapaCartasMazo.put(idBase, c);
-        }
+        conteoMazo.put(c.getIdCarta(), conteoMazo.getOrDefault(c.getIdCarta(), 0) + 1);
+        mapaCartasMazo.put(c.getIdCarta(), c);
     }
+
+    String nombrePrevio = (session.getAttribute("mazoNombrePrevio") != null) ? (String) session.getAttribute("mazoNombrePrevio") : "";
+    String descPrevia = (session.getAttribute("mazoDescripcionPrevio") != null) ? (String) session.getAttribute("mazoDescripcionPrevio") : "";
+    String visibilidadPrevia = (session.getAttribute("mazoVisibilidadPrevia") != null) ? (String) session.getAttribute("mazoVisibilidadPrevia") : "Público";
+    Float winratePrevio = (session.getAttribute("mazoWinratePrevio") != null) ? (Float) session.getAttribute("mazoWinratePrevio") : 50.0f;
+
+    int pct = Math.min(100, mazoTemporal.size() * 2);
 %>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CardPartner — Constructor de Mazos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    
-    <title>Deck Builder - Card Partner</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/deckBuilderStyle.css?v=<%= System.currentTimeMillis() %>">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/theme.css?v=1">
 </head>
 <body>
-    <div class="fondo-rosa">
-        <div class="contenedor-principal">
-            
-            <jsp:include page="/components/cabecera.jsp" />
+    <div class="app-shell">
+        <jsp:include page="/components/cabecera.jsp" />
 
-            <div class="db-container">
-                
+        <main class="page-content">
+            <div class="page-header">
+                <div class="page-header-text">
+                    <h1>Constructor de Mazos</h1>
+                    <p>Elige un Líder y añade exactamente 50 cartas compatibles (máximo 4 copias por carta).</p>
+                </div>
+            </div>
+
+            <div class="db-layout">
                 <aside class="db-sidebar">
-                    <h2 style="margin-top: 0; color: #333; font-family: 'Montserrat', sans-serif;"><i class="fas fa-layer-group" style="color: #e91e63;"></i> Tu Mazo</h2>
-                    
+                    <div class="section-heading" style="margin-bottom:8px;">
+                        <h3><i class="fas fa-layer-group"></i> Tu Mazo</h3>
+                    </div>
+
                     <% String error = request.getParameter("error");
                        String exito = request.getParameter("exito");
-                       if(error != null) {
+                       if (error != null) {
                            String txt = "Error en la regla del mazo.";
-                           if(error.equals("limite_copias")) txt = "Límite: Máximo 4 copias.";
-                           if(error.equals("color_invalido")) txt = "Color incompatible con tu Líder.";
-                           if(error.equals("mazo_lleno")) txt = "El mazo ya tiene 50 cartas.";
-                           if(error.equals("falta_lider")) txt = "Elige primero un Líder.";
+                           if (error.equals("limite_copias")) txt = "Límite: Máximo 4 copias.";
+                           if (error.equals("color_invalido")) txt = "Color incompatible con tu Líder.";
+                           if (error.equals("mazo_lleno")) txt = "El mazo ya tiene 50 cartas.";
+                           if (error.equals("falta_lider")) txt = "Elige primero un Líder.";
                     %>
-                        <div class="msg-box msg-error"><i class="fas fa-exclamation-triangle"></i> <%= txt %></div>
-                    <% } else if(exito != null) { %>
-                        <div class="msg-box msg-success"><i class="fas fa-check-circle"></i> Acción correcta.</div>
+                        <div class="alert alert-error" style="padding:10px 12px; font-size:0.84rem;">
+                            <i class="fas fa-exclamation-triangle"></i> <%= txt %>
+                        </div>
+                    <% } else if (exito != null) { %>
+                        <div class="alert alert-success" style="padding:10px 12px; font-size:0.84rem;">
+                            <i class="fas fa-check-circle"></i> Acción realizada correctamente.
+                        </div>
                     <% } %>
 
-                    <div style="text-align: center; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 2px dashed #eee;">
-                        <h4 style="margin: 0 0 10px 0; color: #888; font-size: 0.85rem; text-transform: uppercase;">Líder</h4>
-                        <% if(lider != null) { 
-                            String imgLider = (lider.getImagen() != null && lider.getImagen().startsWith("http")) ? "https://images.weserv.nl/?url=" + lider.getImagen() : request.getContextPath() + "/img/logo.png";
+                    <div class="db-leader-slot">
+                        <div class="form-label" style="text-transform:uppercase; font-size:0.72rem; letter-spacing:0.06em;">Líder</div>
+                        <% if (lider != null) {
+                            String imgLider = (lider.getImagen() != null && lider.getImagen().startsWith("http"))
+                                    ? "https://images.weserv.nl/?url=" + lider.getImagen()
+                                    : request.getContextPath() + "/img/logo.png";
                         %>
-                            <img src="<%= imgLider %>" alt="Lider" style="width: 120px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);" referrerpolicy="no-referrer">
-                            <p style="margin: 10px 0 5px 0; font-weight: bold;"><%= lider.getNombreCarta() %></p>
-                            <span style="font-size: 0.7rem; background: #333; color: white; padding: 2px 8px; border-radius: 10px;"><%= lider.getColor() %></span>
+                            <img src="<%= imgLider %>" alt="Líder" referrerpolicy="no-referrer"
+                                 onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/img/logo.png';">
+                            <p style="font-weight:700; font-size:0.9rem; margin-bottom:6px;"><%= lider.getNombreCarta() %></p>
+                            <span class="badge badge-accent"><%= lider.getColor() %></span>
                         <% } else { %>
-                            <div style="width: 120px; height: 168px; border: 2px dashed #ccc; border-radius: 10px; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: #f9f9f9; color: #aaa; font-size: 0.8rem; padding: 10px; text-align: center;">
-                                Selecciona un Líder
+                            <div class="db-leader-placeholder">
+                                Selecciona un Líder del catálogo
                             </div>
                         <% } %>
                     </div>
 
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                        <h4 style="margin: 0; color: #888; font-size: 0.85rem;">CARTAS</h4>
-                        <span style="font-weight: bold; <%= mazoTemporal.size() == 50 ? "color:#2e7d32;" : "color:#e91e63;" %>"><%= mazoTemporal.size() %> / 50</span>
+                    <div class="db-progress-head">
+                        <span>CARTAS</span>
+                        <span style="color: <%= mazoTemporal.size() == 50 ? "var(--emerald)" : "var(--accent-hover)" %>;">
+                            <%= mazoTemporal.size() %> / 50
+                        </span>
                     </div>
-                    
-                    <div style="max-height: 300px; overflow-y: auto; margin-bottom: 20px;">
-                        <% if(conteoMazo.isEmpty()) { %>
-                            <p style="text-align: center; color: #ccc; font-style: italic; font-size: 0.9rem; padding: 20px;">Vacío</p>
-                        <% } else { 
-                            for(Map.Entry<String, Integer> entry : conteoMazo.entrySet()) {
+                    <div class="db-progress-bar">
+                        <div class="db-progress-fill <%= mazoTemporal.size() == 50 ? "complete" : "" %>" style="width: <%= pct %>%;"></div>
+                    </div>
+
+                    <div class="db-card-list">
+                        <% if (conteoMazo.isEmpty()) { %>
+                            <p style="text-align:center; color: var(--text-muted); font-size:0.85rem; padding:16px 0; font-style:italic;">Aún no has añadido cartas.</p>
+                        <% } else {
+                            for (Map.Entry<String, Integer> entry : conteoMazo.entrySet()) {
                                 Carta cMazo = mapaCartasMazo.get(entry.getKey());
                         %>
-                            <div class="mazo-lista-item">
+                            <div class="db-list-item">
                                 <span class="qty">x<%= entry.getValue() %></span>
-                                <span style="flex:1; margin: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= cMazo.getNombreCarta() %></span>
-                                <form action="${pageContext.request.contextPath}/DeckBuilderServlet" method="POST" style="margin:0;">
+                                <span class="name" title="<%= cMazo.getNombreCarta() %>"><%= cMazo.getNombreCarta() %></span>
+                                <form action="${pageContext.request.contextPath}/DeckBuilderServlet" method="POST">
                                     <input type="hidden" name="accion" value="quitar">
                                     <input type="hidden" name="idCarta" value="<%= cMazo.getIdCarta() %>">
-                                    <button type="submit" class="btn-remove"><i class="fas fa-minus"></i></button>
+                                    <button type="submit" class="db-remove-btn" title="Quitar copia"><i class="fas fa-minus"></i></button>
                                 </form>
                             </div>
                         <% } } %>
                     </div>
 
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display:flex; flex-direction:column; gap:8px;">
                         <% if (lider != null && mazoTemporal.size() == 50) { %>
-                            <button type="button" onclick="document.getElementById('modal-guardar-mazo').style.display='flex';" style="width: 100%; padding: 12px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">
-                                <i class="fas fa-save"></i> FINALIZAR MAZO
+                            <button type="button" onclick="document.getElementById('modal-guardar-mazo').style.display='flex';" class="btn btn-success btn-block">
+                                <i class="fas fa-save"></i> Finalizar Mazo
                             </button>
                         <% } else { %>
-                            <button type="button" disabled style="width: 100%; padding: 12px; background: #e0e0e0; color: #999; border: none; border-radius: 8px; cursor: not-allowed; font-weight: bold;">
+                            <button type="button" disabled class="btn btn-secondary btn-block">
                                 <i class="fas fa-lock"></i> Mazo Incompleto
                             </button>
                         <% } %>
-                        
-                        <form action="${pageContext.request.contextPath}/DeckBuilderServlet" method="POST" style="margin:0;">
+
+                        <form action="${pageContext.request.contextPath}/DeckBuilderServlet" method="POST">
                             <input type="hidden" name="accion" value="limpiar">
-                            <button type="submit" style="width: 100%; padding: 8px; background: transparent; color: #999; border: 1px solid #ccc; border-radius: 8px; cursor: pointer;">Limpiar</button>
+                            <button type="submit" class="btn btn-ghost btn-block btn-sm">
+                                <i class="fas fa-trash"></i> Limpiar
+                            </button>
                         </form>
                     </div>
                 </aside>
 
-                <main class="db-main">
-                    
-                    <form action="${pageContext.request.contextPath}/DeckBuilderServlet" method="GET" class="db-filtros">
-                        <input type="hidden" name="accion" value="listar">
-                        
-                        <% if (lider == null) { %>
-                            <div class="filtro-grupo">
-                                <label>1. Filtrar Líder por Color:</label>
-                                <select name="color">
-                                    <option value="">Cualquier Color</option>
-                                    <option value="ROJO" <%= "ROJO".equals(colorFiltro) ? "selected" : "" %>>🔴 Rojo</option>
-                                    <option value="VERDE" <%= "VERDE".equals(colorFiltro) ? "selected" : "" %>>🟢 Verde</option>
-                                    <option value="AZUL" <%= "AZUL".equals(colorFiltro) ? "selected" : "" %>>🔵 Azul</option>
-                                    <option value="AMARILLO" <%= "AMARILLO".equals(colorFiltro) ? "selected" : "" %>>🟡 Amarillo</option>
-                                    <option value="MORADO" <%= "MORADO".equals(colorFiltro) ? "selected" : "" %>>🟣 Morado</option>
-                                    <option value="NEGRO" <%= "NEGRO".equals(colorFiltro) ? "selected" : "" %>>⚫ Negro</option>
+                <section>
+                    <div class="filter-bar">
+                        <form action="${pageContext.request.contextPath}/DeckBuilderServlet" method="GET" class="filter-row">
+                            <input type="hidden" name="accion" value="listar">
+
+                            <% if (lider == null) { %>
+                                <select name="color" class="select input-grow" aria-label="Filtrar Líder por Color">
+                                    <option value="">Cualquier Color de Líder</option>
+                                    <option value="ROJO" <%= "ROJO".equals(colorFiltro) ? "selected" : "" %>>Rojo</option>
+                                    <option value="VERDE" <%= "VERDE".equals(colorFiltro) ? "selected" : "" %>>Verde</option>
+                                    <option value="AZUL" <%= "AZUL".equals(colorFiltro) ? "selected" : "" %>>Azul</option>
+                                    <option value="AMARILLO" <%= "AMARILLO".equals(colorFiltro) ? "selected" : "" %>>Amarillo</option>
+                                    <option value="MORADO" <%= "MORADO".equals(colorFiltro) ? "selected" : "" %>>Morado</option>
+                                    <option value="NEGRO" <%= "NEGRO".equals(colorFiltro) ? "selected" : "" %>>Negro</option>
                                 </select>
-                            </div>
-                        <% } else { %>
-                            <div class="filtro-grupo">
-                                <label>2. Buscar por Tipo:</label>
-                                <select name="tipo">
+                            <% } else { %>
+                                <select name="tipo" class="select" aria-label="Buscar por Tipo">
                                     <option value="">Cualquier Tipo</option>
                                     <option value="PERSONAJE" <%= "PERSONAJE".equals(tipoFiltro) ? "selected" : "" %>>Personaje</option>
                                     <option value="EVENTO" <%= "EVENTO".equals(tipoFiltro) ? "selected" : "" %>>Evento</option>
                                     <option value="ESCENARIO" <%= "ESCENARIO".equals(tipoFiltro) ? "selected" : "" %>>Escenario</option>
                                 </select>
-                            </div>
-                            <div style="flex: 1; align-self: center; font-size: 0.8rem; color: #2e7d32; background: #e8f5e9; padding: 10px; border-radius: 8px;">
-                                <i class="fas fa-info-circle"></i> Compatible con <%= lider.getNombreCarta() %>
-                            </div>
-                        <% } %>
+                                <span class="badge badge-emerald" style="flex:1; justify-content:center; padding:8px 12px;">
+                                    <i class="fas fa-check-circle"></i> Compatible con <%= lider.getNombreCarta() %>
+                                </span>
+                            <% } %>
 
-                        <button type="submit" style="padding: 11px 25px; background: #333; color: white; border: none; border-radius: 8px; cursor: pointer;">Buscar</button>
-                    </form>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> Buscar
+                            </button>
+                        </form>
+                    </div>
 
-                    <div class="db-grid">
-                        <% for(Carta c : catalogo) { 
-                            String imgC = (c.getImagen() != null && c.getImagen().startsWith("http")) ? "https://images.weserv.nl/?url=" + c.getImagen() : request.getContextPath() + "/img/logo.png";
+                    <div class="db-catalog-grid">
+                        <% for (Carta c : catalogo) {
+                            String imgC = (c.getImagen() != null && c.getImagen().startsWith("http"))
+                                    ? "https://images.weserv.nl/?url=" + c.getImagen()
+                                    : request.getContextPath() + "/img/logo.png";
                         %>
-                            <div class="db-card">
-                                <span class="badge-tipo"><%= c.getTipo() %></span>
-                                <img src="<%= imgC %>" alt="<%= c.getNombreCarta() %>" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/img/logo.png';">
-                                <p style="font-size: 0.8rem; font-weight: bold; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= c.getNombreCarta() %></p>
-                                <p style="font-size: 0.65rem; color: #999; margin-bottom: 8px;"><%= c.getIdCarta() %></p>
-                                
-                                <form action="${pageContext.request.contextPath}/DeckBuilderServlet" method="POST" style="margin:0;">
+                            <div class="db-card-tile">
+                                <span class="badge badge-blue" style="align-self:flex-start; font-size:0.65rem;"><%= c.getTipo() %></span>
+                                <img src="<%= imgC %>" alt="<%= c.getNombreCarta() %>" loading="lazy" referrerpolicy="no-referrer"
+                                     onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/img/logo.png';">
+                                <div class="title" title="<%= c.getNombreCarta() %>"><%= c.getNombreCarta() %></div>
+                                <div class="code"><%= c.getIdCarta() %></div>
+                                <form action="${pageContext.request.contextPath}/DeckBuilderServlet" method="POST">
                                     <input type="hidden" name="accion" value="agregar">
                                     <input type="hidden" name="idCarta" value="<%= c.getIdCarta() %>">
-                                    <button type="submit" class="btn-add">
+                                    <button type="submit" class="btn btn-primary btn-sm btn-block">
                                         <%= "LIDER".equals(c.getTipo()) ? "Elegir" : "Añadir" %>
                                     </button>
                                 </form>
@@ -199,80 +210,78 @@
                         <% } %>
                     </div>
 
-                    <% if(totalPaginas > 1) { 
+                    <% if (totalPaginas > 1) {
                         String urlP = request.getContextPath() + "/DeckBuilderServlet?accion=listar&color=" + colorFiltro + "&tipo=" + tipoFiltro;
                     %>
-                        <div class="db-pagination">
-                            <a href="<%= urlP %>&page=<%= paginaActual > 1 ? (paginaActual - 1) : 1 %>" class="<%= paginaActual == 1 ? "disabled" : "" %>">Anterior</a>
-                            <span>Página <%= paginaActual %> de <%= totalPaginas %></span>
-                            <a href="<%= urlP %>&page=<%= paginaActual < totalPaginas ? (paginaActual + 1) : totalPaginas %>" class="<%= paginaActual >= totalPaginas ? "disabled" : "" %>">Siguiente</a>
+                        <div class="contenedor-paginacion">
+                            <a href="<%= urlP %>&page=<%= paginaActual > 1 ? (paginaActual - 1) : 1 %>" class="item-paginacion <%= paginaActual == 1 ? "disabled" : "" %>">&laquo; Anterior</a>
+                            <span class="pagination-info">Página <%= paginaActual %> de <%= totalPaginas %></span>
+                            <a href="<%= urlP %>&page=<%= paginaActual < totalPaginas ? (paginaActual + 1) : totalPaginas %>" class="item-paginacion <%= paginaActual >= totalPaginas ? "disabled" : "" %>">Siguiente &raquo;</a>
                         </div>
                     <% } %>
-                </main>
+                </section>
             </div>
-        </div>
+        </main>
+
+        <jsp:include page="/components/footer.jsp" />
     </div>
 
-    <div id="modal-guardar-mazo" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
-        <div style="background:white; padding:30px; border-radius:15px; width:450px; position:relative; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
-            <span onclick="document.getElementById('modal-guardar-mazo').style.display='none';" style="position:absolute; top:15px; right:20px; font-size:28px; cursor:pointer; color:#ccc;">&times;</span>
-            <h2 style="margin-top:0;">Guardar Mazo</h2>
-            
+    <div id="modal-guardar-mazo" class="modal-overlay">
+        <div class="modal-content">
+            <button type="button" class="modal-close" onclick="document.getElementById('modal-guardar-mazo').style.display='none';" aria-label="Cerrar">&times;</button>
+            <h2><i class="fas fa-save" style="color: var(--emerald);"></i> Guardar Mazo</h2>
+
             <form action="${pageContext.request.contextPath}/GuardarMazoServlet" method="POST">
-                <%-- Info oculta --%>
-                <% 
+                <%
                    StringBuilder sb = new StringBuilder();
-                   for(Map.Entry<String, Integer> e : conteoMazo.entrySet()) sb.append(e.getKey()).append(":").append(e.getValue()).append(",");
-                   String cartasStr = sb.length() > 0 ? sb.substring(0, sb.length()-1) : "";
+                   for (Map.Entry<String, Integer> e : conteoMazo.entrySet()) sb.append(e.getKey()).append(":").append(e.getValue()).append(",");
+                   String cartasStr = sb.length() > 0 ? sb.substring(0, sb.length() - 1) : "";
                 %>
                 <input type="hidden" name="id_mazo" value="<%= (session.getAttribute("mazoEditandoId") != null) ? session.getAttribute("mazoEditandoId") : 0 %>">
                 <input type="hidden" name="lider_mazo" value="<%= (lider != null) ? lider.getIdCarta() : "" %>">
                 <input type="hidden" name="lista_cartas" value="<%= cartasStr %>">
 
-                <div style="margin-bottom: 15px;">
-                    <label style="display:block; margin-bottom:5px; font-weight:bold;">Nombre:</label>
-                    <input type="text" name="nombre_mazo" value="<%= nombrePrevio %>" required style="width:100%; padding:10px; border-radius:8px; border:1px solid #ddd;">
+                <div class="form-group">
+                    <label class="form-label">Nombre del Mazo</label>
+                    <input type="text" name="nombre_mazo" class="input" style="width:100%;" value="<%= nombrePrevio %>" required>
                 </div>
 
-                <div style="margin-bottom: 15px;">
-                    <label style="display:block; margin-bottom:5px; font-weight:bold;">Descripción:</label>
-                    <textarea name="descripcion_mazo" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #ddd; resize:none;"><%= descPrevia %></textarea>
+                <div class="form-group">
+                    <label class="form-label">Descripción</label>
+                    <textarea name="descripcion_mazo" rows="3" class="textarea"><%= descPrevia %></textarea>
                 </div>
 
-                <div style="margin-bottom: 20px;">
-                    <label style="display:block; margin-bottom:5px; font-weight:bold;">Visibilidad:</label>
-                    <select name="visibilidad_mazo" id="visibilidad_selector" onchange="toggleWinrate(this.value)" style="width:100%; padding:10px; border-radius:8px; border:1px solid #ddd;">
+                <div class="form-group">
+                    <label class="form-label">Visibilidad</label>
+                    <select name="visibilidad_mazo" id="visibilidad_selector" class="select" style="width:100%;" onchange="toggleWinrate(this.value)">
                         <option value="Público" <%= "Público".equals(visibilidadPrevia) ? "selected" : "" %>>Público</option>
                         <option value="Privado" <%= "Privado".equals(visibilidadPrevia) ? "selected" : "" %>>Privado</option>
-                        
-                        <%-- OPCIÓN META EXCLUSIVA --%>
                         <% if (usuarioLogueado.getRol() != null && usuarioLogueado.getRol().equalsIgnoreCase("SUPERADMIN")) { %>
-                            <option value="Meta" <%= "Meta".equals(visibilidadPrevia) ? "selected" : "" %> style="color: #d32f2f; font-weight: bold;">🏆 Meta (Oficial)</option>
+                            <option value="Meta" <%= "Meta".equals(visibilidadPrevia) ? "selected" : "" %>>Meta (Oficial)</option>
                         <% } %>
                     </select>
                 </div>
 
-                <div id="campo_winrate" style="display: <%= "Meta".equals(visibilidadPrevia) ? "block" : "none" %>; margin-bottom: 20px; background: #fff3e0; padding: 15px; border-radius: 8px; border: 1px solid #ffe0b2;">
-                    <label style="display:block; margin-bottom:5px; font-weight:bold; color: #e65100;">Porcentaje de Victoria (Winrate):</label>
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <input type="number" step="0.1" name="winrate_mazo" min="0" max="100" value="<%= winratePrevio %>" style="width:100px; padding:10px; border-radius:8px; border:1px solid #ddd;">
-                        <span style="font-weight: bold; color: #e65100;">%</span>
+                <div id="campo_winrate" class="alert alert-warning" style="display: <%= "Meta".equals(visibilidadPrevia) ? "flex" : "none" %>; flex-direction:column; align-items:flex-start;">
+                    <label class="form-label" style="color:#fcd34d; margin-bottom:2px;">Porcentaje de Victoria (Winrate)</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <input type="number" step="0.1" name="winrate_mazo" min="0" max="100" value="<%= winratePrevio %>" class="input" style="width:110px;">
+                        <strong>%</strong>
                     </div>
                 </div>
 
-                <script>
-                    // Función para mostrar/ocultar el winrate
-                    function toggleWinrate(val) {
-                        const campo = document.getElementById('campo_winrate');
-                        campo.style.display = (val === 'Meta') ? 'block' : 'none';
-                    }
-                </script>
-
-                <button type="submit" style="width:100%; padding:15px; background:#4CAF50; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">
-                    <%= (session.getAttribute("mazoEditandoId") != null) ? "ACTUALIZAR" : "CREAR MAZO" %>
+                <button type="submit" class="btn btn-success btn-block btn-lg">
+                    <%= (session.getAttribute("mazoEditandoId") != null) ? "Actualizar Mazo" : "Crear Mazo" %>
                 </button>
             </form>
         </div>
     </div>
+
+    <script>
+        function toggleWinrate(val) {
+            var campo = document.getElementById('campo_winrate');
+            campo.style.display = (val === 'Meta') ? 'flex' : 'none';
+        }
+    </script>
 </body>
 </html>

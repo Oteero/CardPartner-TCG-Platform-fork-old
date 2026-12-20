@@ -122,7 +122,7 @@ public class UsuarioDAO {
      * Servlet) con los registros.
      *
      * * @param email El correo electrónico introducido por el usuario.
-     * @param password La contraseña (en formato hash SHA-256) introducida por
+     * @param password La contraseña (en formato hash PBKDF2 con salt) introducida por
      * el usuario.
      * @return Un objeto Usuario con sus datos básicos poblados si el login es
      * correcto; null si falla.
@@ -324,7 +324,7 @@ public class UsuarioDAO {
      * Modifica la contraseña de un usuario en la base de datos.
      *
      * * @param idUsuario El ID del usuario que solicita el cambio.
-     * @param nuevaPass El nuevo hash SHA-256 de la contraseña.
+     * @param nuevaPass El nuevo hash PBKDF2 con salt de la contraseña.
      * @return true si se actualizó con éxito.
      * @throws SQLException Si ocurre un error durante la consulta.
      */

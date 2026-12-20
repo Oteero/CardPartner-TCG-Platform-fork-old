@@ -51,8 +51,8 @@ public class GoogleLoginServlet extends HttpServlet {
                     usuarioActual.setApodoUsuario(nombreGoogle != null ? nombreGoogle : "UsuarioGoogle");
                     usuarioActual.setRol("JUGADOR");
                     
-                    // Asignamos una contraseña aleatoria muy larga, ya que siempre entrará con Google
-                    usuarioActual.setPassword(UUID.randomUUID().toString()); 
+                    // Asignamos el hash PBKDF2 de una contraseña aleatoria muy larga, ya que siempre entrará con Google
+                    usuarioActual.setPassword(PasswordUtil.hashPassword(UUID.randomUUID().toString())); 
                     
                     int idGenerado = dao.registrarUsuario(usuarioActual);
                     if (idGenerado > 0) {
@@ -72,10 +72,10 @@ public class GoogleLoginServlet extends HttpServlet {
                 
             } catch (Exception e) {
                 System.err.println("Error en GoogleLoginServlet: " + e.getMessage());
-                response.sendRedirect(request.getContextPath() + "/Views/login.jsp?error=google_fail");
+                response.sendRedirect(request.getContextPath() + "/LoginServlet?error=google_fail");
             }
         } else {
-            response.sendRedirect(request.getContextPath() + "/Views/login.jsp?error=google_fail");
+            response.sendRedirect(request.getContextPath() + "/LoginServlet?error=google_fail");
         }
     }
     

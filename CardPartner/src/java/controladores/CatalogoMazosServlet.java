@@ -172,6 +172,21 @@ public class CatalogoMazosServlet extends HttpServlet {
                         request.setAttribute("miVoto", miVoto);
                     }
 
+                    // Si el usuario solicita traducciones con IA, se resuelven en el controlador (MVC)
+                    if ("true".equals(request.getParameter("traducirMazo"))) {
+                        request.setAttribute("traduccionMazo", GeminiAPI.traducir(mazoActual.getDescripcion(), "MAZO"));
+                    }
+                    String traducirComId = request.getParameter("traducirCom");
+                    if (traducirComId != null && !traducirComId.isEmpty() && listaComentarios != null) {
+                        for (Comentario c : listaComentarios) {
+                            if (String.valueOf(c.getIdComentario()).equals(traducirComId)) {
+                                request.setAttribute("idComentarioTraducido", c.getIdComentario());
+                                request.setAttribute("traduccionComentario", GeminiAPI.traducir(c.getContenido(), "COMENTARIO"));
+                                break;
+                            }
+                        }
+                    }
+
                     request.getRequestDispatcher("/Views/deck-view.jsp").forward(request, response);
                     return;
                 }

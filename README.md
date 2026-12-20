@@ -1,43 +1,113 @@
-# Card Partner: All-in-One TCG Platform
+<div align="center">
 
-Una aplicación web centralizada para jugadores y aficionados a los juegos de cartas coleccionables (TCG), tomando como referencia inicial el One Piece TCG. La plataforma unifica catálogo de cartas, mercado, construcción de mazos y funciones de comunidad en una única experiencia fluida.
+<img src="./frontend/public/brand/logo-emblem.png" alt="CardPartner Logo" width="96" />
 
-## 🚀 Características Principales
-*   **Constructor de Mazos (Deckbuilder):** Creación interactiva con filtros automáticos basados en el color/arquetipo del líder.
-*   **Catálogo Técnico Automatizado:** Sincronización de más de 2000 cartas mediante consumo REST de la OPTCG API, parseando JSONs masivos con GSON.
-*   **Comunidad y Gestión de Colecciones:** Interacción social mediante comentarios y valoraciones, además de listas de deseos (wishlist) y guardado de mazos meta/comunidad.
-*   **Traducción Contextual con IA:** Integración de Llama-3 (vía Groq) para traducir comentarios y jerga técnica específica de los TCG (como "Ramp" u "OTK").
-*   **Gestión de Usuarios y Roles:** Diferenciación de accesos para visitantes, jugadores registrados y administradores (gestión de torneos, noticias y guías).
+# CardPartner — All-in-One TCG Platform
 
-## 📺 Demo del Proyecto
+**Plataforma moderna todo en uno para jugadores de Trading Card Games, con catálogo completo de One Piece TCG, constructor interactivo de mazos, comunidad viva e IA contextual.**
 
-![Página de Inicio](./Imagenes/01_Start.gif)
-*Vista de la página principal para visitantes no registrados.*
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=0b0f19)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Motion](https://img.shields.io/badge/Motion-Framer-E11D48?style=for-the-badge&logo=framer&logoColor=white)
 
-![Constructor de Mazos](./Imagenes/02_Decks.gif)
-*Gestión de sesión iniciada y herramientas de usuario.*
+![Java](https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Tomcat](https://img.shields.io/badge/Tomcat-11_%2F_Jakarta_EE-F8DC75?style=for-the-badge&logo=apachetomcat&logoColor=0b0f19)
+![MariaDB](https://img.shields.io/badge/MariaDB-11.4-003545?style=for-the-badge&logo=mariadb&logoColor=white)
+![OPTCG API](https://img.shields.io/badge/OPTCG_API-5%2C617%2B_Cartas-F59E0B?style=for-the-badge)
+![Security](https://img.shields.io/badge/Auth-PBKDF2_SHA256-10B981?style=for-the-badge)
+![Groq IA](https://img.shields.io/badge/IA-Groq_Llama--3-38BDF8?style=for-the-badge)
 
-![Perfil y Traducción IA](./Imagenes/03_profile.gif)
-*Vista del perfil del usuario.*
+</div>
+
+---
+
+## ✨ Características Principales
+
+- **Nueva SPA en React + Motion:** Interfaz oscura estilo TCG (`#0b0f19` / carmesí `#e11d48` / oro `#f59e0b`) con tipografías `Montserrat` y `Poppins`, hero multicapa con parallax sutil, efecto 3D holográfico en cartas al pasar el cursor (`±6°`), soporte `prefers-reduced-motion` y diseño responsive verificado en escritorio (`1440px`), tablet (`660px`) y móvil (`375px`).
+- **Catálogo masivo sincronizado (`OPTCG API`):** Más de **5.617 cartas** de todos los sets (`allSetCards`, `allSTCards` y `allPromos`), incluyendo artes alternativos, cartas promocionales y precios de mercado actualizados.
+- **Filtros visuales avanzados:** Búsqueda reactiva por nombre, ordenación, rango de precios con presets, **62 expansiones** con contador por categoría (`OP`, `EB`, `ST`, `P`), filtros **Solo Promos** y **Artes Alt.**, selectores de color dual, tipo, atributo y chips eliminables.
+- **Constructor de Mazos (`DeckBuilder`):** Validación automática de reglas (1 Líder + 50 cartas, máximo 4 copias por carta base), filtros ligados al color del líder, barra de progreso en vivo y animaciones fluidas al añadir/quitar cartas.
+- **Comunidad viva e identidad propia:** **18 usuarios** con avatares ilustrados únicos almacenados en MariaDB (`MEDIUMBLOB`), **18 mazos completos** (Comunidad y META), **24 artículos** (noticias, guías y torneos con banners editoriales propios), comentarios y valoraciones.
+- **Traducción contextual con IA:** Integración de Llama-3 (vía Groq) para traducir descripciones de mazos, noticias y comentarios respetando la jerga competitiva de los TCG.
+- **Arquitectura MVC limpia y segura:** Backend Java/Jakarta EE refactorizado sin saltos directos a JSPs, contraseñas protegidas con **PBKDF2WithHmacSHA256 + salt aleatorio único**, validación en tiempo real en formularios y nueva capa JSON `/api/*` no destructiva (los JSPs originales siguen funcionando en Tomcat).
+
+---
+
+## 🎬 Demo de la Plataforma
+
+### Portada, Comunidad y Torneos
+![Portada, Mazos y Torneos](./Imagenes/01_Start.gif)
+*Hero multicapa con cartas de líder en abanico, accesos rápidos, nuevos mazos con avatar de creador y sección de torneos con banner editorial.*
+
+### Explorador de Cartas y Filtros Visuales
+![Catálogo de Cartas y Filtros Avanzados](./Imagenes/03_Cards_Filters.gif)
+*Catálogo de más de 5.600 cartas con panel de filtros avanzados (precios, expansiones, promos, artes alternativos, colores e iconos) y ficha de detalle.*
+
+### Mazos de la Comunidad y Constructor (`DeckBuilder`)
+![Mazos y Constructor de Mazos](./Imagenes/02_Decks.gif)
+*Vista de mazos con avatar y apodo del creador, detalle completo de 50 cartas con comentarios/valoraciones y constructor interactivo.*
+
+---
 
 ## 🛠️ Stack Tecnológico
-*   **Backend:** Java (JSP y Servlets) bajo arquitectura MVC.
-*   **Persistencia:** Base de datos relacional MariaDB, gestionada mediante patrones DAO y DTO.
-*   **Frontend:** HTML5, CSS3.
-*   **Entorno:** Apache NetBeans y servidor Tomcat.
+
+| Capa | Tecnologías |
+| :--- | :--- |
+| **Frontend (SPA)** | React 19, Vite 6, TypeScript, Tailwind CSS v4, `motion/react`, `lucide-react`, `react-router-dom` |
+| **Backend** | Java 25, Jakarta EE 11 / Apache Tomcat 11, Servlets MVC + Endpoints REST JSON (`/api/*`), Gson |
+| **Persistencia y Seguridad** | MariaDB 11.4, patrones DAO/DTO, Connection Pool, `PBKDF2WithHmacSHA256` (65.536 iteraciones + salt) |
+| **APIs Externas** | `optcgapi.com` (catálogo completo de sets, starter decks y promos), Groq Llama-3 (traducción IA) |
+| **Frontend Clásico (Legado)** | JSP + CSS unificado (`web/css/theme.css`) mantenidos intactos de forma no destructiva |
+
+---
+
+## 🔌 Endpoints REST (`/api/*`)
+
+| Endpoint | Método | Descripción |
+| :--- | :---: | :--- |
+| `/api/inicio` | `GET` | Datos de portada: mazos recomendados, guías, noticias, torneos, cartas destacadas y estadísticas. |
+| `/api/cartas` · `/api/cartas/{id}` | `GET` | Catálogo paginado con filtros avanzados (`color`, `tipo`, `atributo`, `expansion`, `soloPromos`, `soloAltArt`, `precioMin`/`Max`, `orden`). |
+| `/api/mazos` · `/api/mazos/{id}` | `GET` | Mazos de comunidad/META, detalle de 50 cartas, comentarios, valoraciones y traducción IA opcional. |
+| `/api/articulos` | `GET` | Artículos filtrados por `tipo=NOTICIA\|GUIA\|TORNEO` con paginación y traducción IA. |
+| `/api/tcgs` | `GET` | Juegos soportados con conteo real desde MariaDB. |
+| `/api/auth/me` · `login` · `register` · `logout` | `GET/POST` | Gestión de sesión (`HttpSession`) compartida con Tomcat. |
+| `/api/deck-builder` · `/agregar` · `/quitar` · `/limpiar` · `/guardar` | `GET/POST` | Operaciones del constructor de mazos con validación de reglas en sesión. |
+
+---
 
 ## ⚙️ Instalación y Despliegue Local
-Al no estar desplegada en producción, puedes ejecutar esta aplicación en un entorno local siguiendo estos pasos:
-1. Clonar el repositorio.
-2. Configurar una base de datos local **MariaDB** (por ejemplo, mediante XAMPP).
-3. Ejecutar los scripts SQL proporcionados en la carpeta correspondiente para generar la estructura de la base de datos y poblar los datos iniciales de las cartas (usando `IGNORE` para evitar duplicados).
-4. Configurar la conexión en el archivo `context.xml` de **Apache NetBeans**.
-5. Construir y ejecutar el proyecto sobre un servidor **Tomcat**.
+
+### 1. Clonar el repositorio
+```bash
+git clone https://github.com/Oteero/CardPartner-TCG-Platform-fork-old.git
+cd CardPartner-TCG-Platform-fork-old
+```
+
+### 2. Base de datos (MariaDB)
+1. Arranca MariaDB en el puerto `3306` y crea el usuario/BD configurados en el proyecto.
+2. Ejecuta los scripts de la carpeta `CardPartner/sql/` en orden (`1_CreacionDB.sql` a `9_Wishlist.sql`).
+
+### 3. Backend (Apache Tomcat 11)
+1. Abre o compila el proyecto `CardPartner/` con **Java 25** y despliégalo en **Tomcat 11** (`http://localhost:8080/CardPartner/`).
+2. La vista clásica JSP sigue accesible en `http://localhost:8080/CardPartner/InicioServlet`.
+
+### 4. Frontend moderno (React + Vite)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Abre **`http://127.0.0.1:5173/`**. Vite incluye proxy automático hacia `http://localhost:8080/CardPartner` conservando las cookies de sesión (`HttpSession`).
+
+---
 
 ## 👥 Créditos y Contribuidores
-Este proyecto fue desarrollado íntegramente como práctica para la asignatura de Servicios y Sistemas Web (Grado en Ingeniería Informática, Universidad de Valladolid) por el Grupo 33. 
-Debido a la migración del repositorio original para su publicación en este portafolio, el historial de *commits* no refleja la autoría conjunta. Los desarrolladores del sistema son:
-*   **Marcos Álvarez Fulconis:** Frontend (Vistas de cartas, apartado social y navegabilidad general).
-*   [**Sergio Otero García**](https://github.com/Oteero): Frontend (Vistas de mazos, login, registro y constructor de mazos).
-*   **Álvaro López Primo:** Backend & BBDD (Esquema MariaDB, automatización de scripts locales y población de datos).
-*   **Edgar Santiesteban Mendo:** Backend & BBDD (Clases del modelo, diseño de arquitectura, creación de DAOs, DTOs y modelo Entidad-Relación).
+
+Este proyecto nació como práctica de la asignatura **Servicios y Sistemas Web** (Grado en Ingeniería Informática, Universidad de Valladolid) por el **Grupo 33**. Debido a la migración del repositorio original, el historial de *commits* no refleja la autoría conjunta. Los desarrolladores del sistema son:
+
+- **Marcos Álvarez Fulconis:** Frontend (Vistas de cartas, apartado social y navegabilidad general).
+- [**Sergio Otero García**](https://github.com/Oteero): Frontend (Vistas de mazos, login, registro, constructor de mazos y migración a React SPA).
+- **Álvaro López Primo:** Backend & BBDD (Esquema MariaDB, automatización de scripts locales y población de datos).
+- **Edgar Santiesteban Mendo:** Backend & BBDD (Clases del modelo, arquitectura MVC, creación de DAOs, DTOs y modelo Entidad-Relación).

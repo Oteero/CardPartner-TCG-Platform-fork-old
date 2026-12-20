@@ -1,11 +1,11 @@
+<%@page import="java.util.ArrayList"%>
 <%@page import="java.util.List"%>
 <%@page import="modelo.Articulo"%>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%
     List<Articulo> listaTorneos = (List<Articulo>) request.getAttribute("articulos");
     if (listaTorneos == null) {
-        response.sendRedirect(request.getContextPath() + "/ArticuloServlet?tipo=TORNEO");
-        return;
+        listaTorneos = new ArrayList<>();
     }
     Articulo torneoPrincipal = (!listaTorneos.isEmpty()) ? listaTorneos.get(0) : null;
 %>
@@ -13,88 +13,77 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CardPartner — Torneos</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-    <title>Card Partner - Tournaments</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/tournamentsStyle.css?v=<%= System.currentTimeMillis() %>">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/theme.css?v=1">
 </head>
 <body>
-    <div class="fondo-rosa">
-        <div class="contenedor-principal">
-            
-            <jsp:include page="/components/cabecera.jsp" />
+    <div class="app-shell">
+        <jsp:include page="/components/cabecera.jsp" />
 
-            
-            <main class="tournaments">
-                <div class="barra_torneos">
-                    <h2 class="titulo-seccion">TOURNAMENTS</h2>
+        <main class="page-content">
+            <div class="page-header">
+                <div class="page-header-text">
+                    <h1>Torneos</h1>
+                    <p>Eventos competitivos, regionales y circuitos oficiales de One Piece TCG.</p>
                 </div>
-                
-                <% if (torneoPrincipal != null) { 
-                    // LIMPIEZA Y LÓGICA DE PROXY PARA EL PRINCIPAL
-                    String imgRaw = (torneoPrincipal.getPortada() != null) ? torneoPrincipal.getPortada().trim() : "";
-                    String srcFinal;
-                    
-                    if (!imgRaw.isEmpty() && imgRaw.toLowerCase().startsWith("http")) {
-                        srcFinal = "https://images.weserv.nl/?url=" + imgRaw;
-                    } else {
-                        srcFinal = request.getContextPath() + (imgRaw.isEmpty() ? "/img/logo.png" : imgRaw);
-                    }
-                    
-                    String enlace = (torneoPrincipal.getEnlaceExterno() != null) ? torneoPrincipal.getEnlaceExterno() : "#";
-                %>
-                    <a href="<%= enlace %>" class="torneo-principal" style="text-decoration: none; color: inherit;" target="_blank">
-                        <img src="<%= srcFinal %>" 
-                             alt="<%= torneoPrincipal.getTitulo() %>"
-                             referrerpolicy="no-referrer"
-                             onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/img/logo.png';">
-                        <div class="info-torneo">
-                            <h3><%= torneoPrincipal.getTitulo() %></h3>
-                            <p><%= torneoPrincipal.getDescripcion() %></p>
-                        </div>
-                    </a>
-                <% } else { %>
-                    <p style="color: white; text-align: center;">No hay torneos anunciados en este momento.</p>
-                <% } %>
+            </div>
 
-                <section class="lista-torneos">
-                    <%
-                        if (listaTorneos != null && listaTorneos.size() > 1) {
-                            for (int i = 1; i < listaTorneos.size(); i++) {
-                                Articulo t = listaTorneos.get(i);
-                                
-                                // LIMPIEZA Y LÓGICA DE PROXY PARA LA LISTA
-                                String imgRawList = (t.getPortada() != null) ? t.getPortada().trim() : "";
-                                String srcList;
-                                
-                                if (!imgRawList.isEmpty() && imgRawList.toLowerCase().startsWith("http")) {
-                                    srcList = "https://images.weserv.nl/?url=" + imgRawList;
-                                } else {
-                                    srcList = request.getContextPath() + (imgRawList.isEmpty() ? "/img/logo.png" : imgRawList);
-                                }
-                                
-                                String enlaceList = (t.getEnlaceExterno() != null) ? t.getEnlaceExterno() : "#";
+            <% if (torneoPrincipal != null) {
+                String imgRaw = (torneoPrincipal.getPortada() != null) ? torneoPrincipal.getPortada().trim() : "";
+                String srcFinal = (!imgRaw.isEmpty() && imgRaw.toLowerCase().startsWith("http"))
+                        ? "https://images.weserv.nl/?url=" + imgRaw
+                        : request.getContextPath() + (imgRaw.isEmpty() ? "/img/logo.png" : imgRaw);
+                String enlace = (torneoPrincipal.getEnlaceExterno() != null) ? torneoPrincipal.getEnlaceExterno() : "#";
+            %>
+                <a href="<%= enlace %>" class="featured-article" target="_blank" rel="noopener">
+                    <img src="<%= srcFinal %>"
+                         alt="<%= torneoPrincipal.getTitulo() %>"
+                         referrerpolicy="no-referrer"
+                         onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/img/logo.png';">
+                    <div class="featured-article-body">
+                        <span class="badge badge-gold" style="align-self:flex-start;"><i class="fas fa-trophy"></i> Torneo Principal</span>
+                        <h3><%= torneoPrincipal.getTitulo() %></h3>
+                        <p><%= torneoPrincipal.getDescripcion() %></p>
+                    </div>
+                </a>
+            <% } else { %>
+                <div class="empty-state">
+                    <i class="fas fa-trophy"></i>
+                    <p>No hay torneos anunciados en este momento.</p>
+                </div>
+            <% } %>
+
+            <% if (listaTorneos.size() > 1) { %>
+                <section class="articles-grid">
+                    <% for (int i = 1; i < listaTorneos.size(); i++) {
+                        Articulo t = listaTorneos.get(i);
+                        String imgRawList = (t.getPortada() != null) ? t.getPortada().trim() : "";
+                        String srcList = (!imgRawList.isEmpty() && imgRawList.toLowerCase().startsWith("http"))
+                                ? "https://images.weserv.nl/?url=" + imgRawList
+                                : request.getContextPath() + (imgRawList.isEmpty() ? "/img/logo.png" : imgRawList);
+                        String enlaceList = (t.getEnlaceExterno() != null) ? t.getEnlaceExterno() : "#";
                     %>
-                            <a href="<%= enlaceList %>" class="torneo" style="text-decoration: none; color: inherit;" target="_blank">
-                                <img src="<%= srcList %>" 
-                                     alt="<%= t.getTitulo() %>"
-                                     referrerpolicy="no-referrer"
-                                     onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/img/logo.png';">
-                                <div>
-                                    <h4><%= t.getTitulo() %></h4>
-                                    <p><%= t.getDescripcion() %></p>
-                                </div>
-                            </a>
-                    <%
-                            }
-                        }
-                    %>
+                        <a href="<%= enlaceList %>" class="article-card" target="_blank" rel="noopener">
+                            <img src="<%= srcList %>"
+                                 alt="<%= t.getTitulo() %>"
+                                 referrerpolicy="no-referrer"
+                                 onerror="this.onerror=null; this.src='${pageContext.request.contextPath}/img/logo.png';">
+                            <div class="article-card-body">
+                                <h4><%= t.getTitulo() %></h4>
+                                <p><%= t.getDescripcion() %></p>
+                            </div>
+                        </a>
+                    <% } %>
                 </section>
-                
-            </main>
+            <% } %>
+        </main>
 
-        </div>
+        <jsp:include page="/components/footer.jsp" />
     </div>
 </body>
 </html>

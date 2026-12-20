@@ -2,6 +2,9 @@ package datos;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import modelo.Carta;
 
 /**
@@ -139,6 +142,224 @@ public class CartaDAO {
             cerrarRecursos(pool, con, ps, rs, "contarTotalCartas");
         }
         return total;
+    }
+
+    /**
+     * Búsqueda avanzada de cartas con soporte para filtros de expansión,
+     * categoría de set, solo promos, solo artes alternativos, rango de precio
+     * y ordenación segura por lista blanca.
+     */
+    public ArrayList<Carta> filtrarCartasAvanzado(
+            String nombre, String[] colores, String[] tipos, String[] atributos,
+            String[] expansiones, String categoriaSet, Boolean soloPromos, Boolean soloAltArt,
+            Double precioMin, Double precioMax, String orden, int limite, int offset) throws SQLException {
+        ArrayList<Carta> listaCartas = new ArrayList<>();
+        ConnectionPool pool = ConnectionPool.getInstance();
+        Connection con = pool.getConnection();
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+
+        StringBuilder sql = new StringBuilder("SELECT * FROM CARTA WHERE 1=1");
+        construirFiltrosAvanzados(sql, nombre, colores, tipos, atributos,
+                expansiones, categoriaSet, soloPromos, soloAltArt, precioMin, precioMax);
+
+        String orderClause = switch (orden != null ? orden : "id_asc") {
+            case "precio_desc" -> " ORDER BY precio_mercado DESC, id_carta ASC";
+            case "precio_asc" -> " ORDER BY (precio_mercado = 0) ASC, precio_mercado ASC, id_carta ASC";
+            case "poder_desc" -> " ORDER BY poder DESC, id_carta ASC";
+            case "nombre_asc" -> " ORDER BY nombre_carta ASC, id_carta ASC";
+            default -> " ORDER BY id_carta ASC";
+        };
+        sql.append(orderClause).append(" LIMIT ? OFFSET ?");
+
+        try {
+            ps = con.prepareStatement(sql.toString());
+            int paramIndex = asignarParametrosAvanzados(ps, nombre, colores, tipos, atributos,
+                    expansiones, soloPromos, soloAltArt, precioMin, precioMax, 1);
+            ps.setInt(paramIndex++, limite);
+            ps.setInt(paramIndex, offset);
+
+            rs = ps.executeQuery();
+            while (rs.next()) {
+                listaCartas.add(mapearCarta(rs));
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al filtrar cartas avanzado: " + e.getMessage());
+            throw e;
+        } finally {
+            cerrarRecursos(pool, con, ps, rs, "filtrarCartasAvanzado");
+        }
+        return listaCartas;
+    }
+
+    /**
+     * Cuenta el total de cartas que cumplen los filtros avanzados.
+     */
+    public int contarCartasAvanzado(
+            String nombre, String[] colores, String[] tipos, String[] atributos,
+            String[] expansiones, String categoriaSet, Boolean soloPromos, Boolean soloAltArt,
+            Double precioMin, Double precioMax) throws SQLException {
+        int total = 0;
+        ConnectionPool pool = ConnectionPool.getInstance();
+        Connection con = pool.getConnection();
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM CARTA WHERE 1=1");
+        construirFiltrosAvanzados(sql, nombre, colores, tipos, atributos,
+                expansiones, categoriaSet, soloPromos, soloAltArt, precioMin, precioMax);
+
+        try {
+            ps = con.prepareStatement(sql.toString());
+            asignarParametrosAvanzados(ps, nombre, colores, tipos, atributos,
+                    expansiones, soloPromos, soloAltArt, precioMin, precioMax, 1);
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                total = rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al contar cartas avanzado: " + e.getMessage());
+            throw e;
+        } finally {
+            cerrarRecursos(pool, con, ps, rs, "contarCartasAvanzado");
+        }
+        return total;
+    }
+
+    /**
+     * Devuelve el listado de expansiones/sets disponibles con su recuento de cartas.
+     */
+    public List<Map<String, Object>> obtenerExpansionesDisponibles() throws SQLException {
+        List<Map<String, Object>> expansiones = new ArrayList<>();
+        ConnectionPool pool = ConnectionPool.getInstance();
+        Connection con = pool.getConnection();
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+
+        String sql = "SELECT SUBSTRING_INDEX(id_carta, '-', 1) AS codigo, COUNT(*) AS total "
+                + "FROM CARTA GROUP BY codigo ORDER BY codigo ASC";
+
+        try {
+            ps = con.prepareStatement(sql);
+            rs = ps.executeQuery();
+            while (rs.next()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("codigo", rs.getString("codigo"));
+                row.put("total", rs.getInt("total"));
+                expansiones.add(row);
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al obtener expansiones: " + e.getMessage());
+            throw e;
+        } finally {
+            cerrarRecursos(pool, con, ps, rs, "obtenerExpansionesDisponibles");
+        }
+        return expansiones;
+    }
+
+    private void construirFiltrosAvanzados(
+            StringBuilder sql, String nombre, String[] colores, String[] tipos, String[] atributos,
+            String[] expansiones, String categoriaSet, Boolean soloPromos, Boolean soloAltArt,
+            Double precioMin, Double precioMax) {
+        if (nombre != null && !nombre.trim().isEmpty()) {
+            sql.append(" AND (nombre_carta LIKE ? OR id_carta LIKE ? OR arquetipo LIKE ? OR atributo_combate LIKE ? OR tipo LIKE ?)");
+        }
+        if (colores != null && colores.length > 0) {
+            sql.append(" AND (");
+            for (int i = 0; i < colores.length; i++) {
+                sql.append("UPPER(color) LIKE ?");
+                if (i < colores.length - 1) {
+                    sql.append(" OR ");
+                }
+            }
+            sql.append(")");
+        }
+        if (tipos != null && tipos.length > 0) {
+            sql.append(" AND tipo IN (");
+            for (int i = 0; i < tipos.length; i++) {
+                sql.append("?");
+                if (i < tipos.length - 1) sql.append(", ");
+            }
+            sql.append(")");
+        }
+        if (atributos != null && atributos.length > 0) {
+            sql.append(" AND atributo_combate IN (");
+            for (int i = 0; i < atributos.length; i++) {
+                sql.append("?");
+                if (i < atributos.length - 1) sql.append(", ");
+            }
+            sql.append(")");
+        }
+        if (expansiones != null && expansiones.length > 0) {
+            sql.append(" AND SUBSTRING_INDEX(id_carta, '-', 1) IN (");
+            for (int i = 0; i < expansiones.length; i++) {
+                sql.append("?");
+                if (i < expansiones.length - 1) sql.append(", ");
+            }
+            sql.append(")");
+        }
+        if (categoriaSet != null && !categoriaSet.trim().isEmpty()) {
+            switch (categoriaSet.trim().toUpperCase()) {
+                case "OP" -> sql.append(" AND id_carta LIKE 'OP%'");
+                case "EB" -> sql.append(" AND (id_carta LIKE 'EB%' OR id_carta LIKE 'PRB%')");
+                case "ST" -> sql.append(" AND id_carta LIKE 'ST%'");
+                case "P" -> sql.append(" AND id_carta LIKE 'P-%'");
+                default -> { }
+            }
+        }
+        if (Boolean.TRUE.equals(soloPromos)) {
+            sql.append(" AND id_carta LIKE 'P-%'");
+        }
+        if (Boolean.TRUE.equals(soloAltArt)) {
+            sql.append(" AND id_carta LIKE '%\\_p%'");
+        }
+        if (precioMin != null) {
+            sql.append(" AND precio_mercado >= ?");
+        }
+        if (precioMax != null) {
+            sql.append(" AND precio_mercado <= ?");
+        }
+    }
+
+    private int asignarParametrosAvanzados(
+            PreparedStatement ps, String nombre, String[] colores, String[] tipos, String[] atributos,
+            String[] expansiones, Boolean soloPromos, Boolean soloAltArt,
+            Double precioMin, Double precioMax, int startIndex) throws SQLException {
+        if (nombre != null && !nombre.trim().isEmpty()) {
+            String busqueda = "%" + nombre.trim() + "%";
+            ps.setString(startIndex++, busqueda);
+            ps.setString(startIndex++, busqueda);
+            ps.setString(startIndex++, busqueda);
+            ps.setString(startIndex++, busqueda);
+            ps.setString(startIndex++, busqueda);
+        }
+        if (colores != null) {
+            for (String c : colores) {
+                ps.setString(startIndex++, "%" + c.trim().toUpperCase() + "%");
+            }
+        }
+        if (tipos != null) {
+            for (String t : tipos) {
+                ps.setString(startIndex++, t);
+            }
+        }
+        if (atributos != null) {
+            for (String a : atributos) {
+                ps.setString(startIndex++, a);
+            }
+        }
+        if (expansiones != null) {
+            for (String exp : expansiones) {
+                ps.setString(startIndex++, exp);
+            }
+        }
+        if (precioMin != null) {
+            ps.setDouble(startIndex++, precioMin);
+        }
+        if (precioMax != null) {
+            ps.setDouble(startIndex++, precioMax);
+        }
+        return startIndex;
     }
 
     /**

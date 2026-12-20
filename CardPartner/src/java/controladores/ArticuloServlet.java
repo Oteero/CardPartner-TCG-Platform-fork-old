@@ -47,7 +47,20 @@ public class ArticuloServlet extends HttpServlet {
             int totalArticulos = dao.contarPorCategoria(tipo);
             int totalPaginas = (int) Math.ceil((double) totalArticulos / limite);
 
-            // 3. Enviar datos al JSP
+            // 3. Si el usuario solicita traducir un artículo con IA, lo resolvemos en el controlador (MVC)
+            String traducirId = request.getParameter("traducir");
+            if (traducirId != null && !traducirId.isEmpty()) {
+                for (Articulo a : lista) {
+                    if (String.valueOf(a.getIdArticulo()).equals(traducirId)) {
+                        String traduccion = GeminiAPI.traducir(a.getDescripcion(), "ARTICULO");
+                        request.setAttribute("idArticuloTraducido", a.getIdArticulo());
+                        request.setAttribute("traduccionArticulo", traduccion);
+                        break;
+                    }
+                }
+            }
+
+            // 4. Enviar datos al JSP
             request.setAttribute("articulos", lista);
             request.setAttribute("totalPaginas", totalPaginas);
 

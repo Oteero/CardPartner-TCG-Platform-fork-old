@@ -23,7 +23,7 @@ public class DeckBuilderServlet extends HttpServlet {
         
         HttpSession sesion = request.getSession(false);
         if (sesion == null || sesion.getAttribute("usuarioActivo") == null) {
-            response.sendRedirect("Views/login.jsp");
+            response.sendRedirect(request.getContextPath() + "/LoginServlet");
             return;
         }
 
