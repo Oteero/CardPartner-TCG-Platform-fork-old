@@ -37,17 +37,38 @@
 
 ## 🎬 Demo de la Plataforma
 
-### Portada, Comunidad y Torneos
-![Portada, Mazos y Torneos](./Imagenes/demo_01_home.gif)
-*Hero multicapa con cartas de líder en abanico, accesos rápidos, nuevos mazos con avatar de creador y sección de torneos con banner editorial.*
+> **Nota técnica:** Todas las demos se grabaron en movimiento real a `1920×1080` (y `390×844` en móvil) y se codificaron como GIFs de alto framerate (`18–25 fps`, paleta de doble pasada) para mantenerse bajo el límite estricto de **10 MB por imagen** de GitHub Camo (un GIF a `1080p60fps` supera los 10 MB en ~2 segundos y dejaría de renderizarse en GitHub).
 
-### Explorador de Cartas y Filtros Visuales
+### 1. Portada, Hero Parallax y Mazos Destacados
+![Portada, Hero Parallax y Mazos](./Imagenes/demo_01_home.gif)
+*Hero multicapa con parallax al mover el ratón, scroll suave, tarjetas con inclinación 3D/brillo holográfico y accesos rápidos.*
+
+### 2. Catálogo de Cartas y Filtros Visuales Avanzados
 ![Catálogo de Cartas y Filtros Avanzados](./Imagenes/demo_02_cards.gif)
-*Catálogo de más de 5.600 cartas con panel de filtros avanzados (precios, expansiones, promos, artes alternativos, colores e iconos) y ficha de detalle.*
+*Explorador con 5.617 cartas, inclinación 3D al pasar el cursor, panel desplegable de filtros (precios, 62 expansiones, Solo Promos, Artes Alt.) y ficha de detalle.*
 
-### Mazos de la Comunidad y Constructor (`DeckBuilder`)
-![Mazos y Constructor de Mazos](./Imagenes/demo_03_decks.gif)
-*Vista de mazos con avatar y apodo del creador, detalle completo de 50 cartas con comentarios/valoraciones y constructor interactivo.*
+### 3. Mazos de la Comunidad, META y Comentarios
+![Mazos de la Comunidad y META](./Imagenes/demo_03_decks.gif)
+*Navegación entre Comunidad y META con avatares únicos de creadores, vista de detalle de 50 cartas y comentarios con valoraciones.*
+
+### 4. Constructor de Mazos (`DeckBuilder`)
+![Constructor de Mazos](./Imagenes/demo_04_deck_builder.gif)
+*Inicio de sesión, selección de líder, filtrado automático por color y adición/eliminación fluida de cartas con barra de progreso en vivo.*
+
+### 5. Noticias, Torneos y Guías de Estrategia
+![Noticias, Torneos y Guías](./Imagenes/demo_05_social.gif)
+*Sección social completa con 24 artículos, banners editoriales personalizados y portadas dinámicas.*
+
+### 6. Catálogo de TCGs y Validación en Tiempo Real
+![TCGs y Registro en Tiempo Real](./Imagenes/demo_06_tcgs_auth.gif)
+*Vista de juegos soportados y validación instantánea de coincidencia de contraseñas en el registro (error en rojo y confirmación en verde).*
+
+### 7. Experiencia Responsive en Móvil (`390×844`)
+<p align="center">
+  <img src="./Imagenes/demo_07_mobile.gif" alt="Navegación Móvil Responsive" width="320" />
+</p>
+
+*Drawer de navegación móvil con grupos desplegables animados y catálogo de cartas adaptado a 2 columnas sin desbordamiento horizontal.*
 
 ---
 
