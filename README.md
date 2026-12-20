@@ -38,15 +38,15 @@
 ## 🎬 Demo de la Plataforma
 
 ### Portada, Comunidad y Torneos
-![Portada, Mazos y Torneos](./Imagenes/01_Start.gif)
+![Portada, Mazos y Torneos](./Imagenes/demo_01_home.gif)
 *Hero multicapa con cartas de líder en abanico, accesos rápidos, nuevos mazos con avatar de creador y sección de torneos con banner editorial.*
 
 ### Explorador de Cartas y Filtros Visuales
-![Catálogo de Cartas y Filtros Avanzados](./Imagenes/03_Cards_Filters.gif)
+![Catálogo de Cartas y Filtros Avanzados](./Imagenes/demo_02_cards.gif)
 *Catálogo de más de 5.600 cartas con panel de filtros avanzados (precios, expansiones, promos, artes alternativos, colores e iconos) y ficha de detalle.*
 
 ### Mazos de la Comunidad y Constructor (`DeckBuilder`)
-![Mazos y Constructor de Mazos](./Imagenes/02_Decks.gif)
+![Mazos y Constructor de Mazos](./Imagenes/demo_03_decks.gif)
 *Vista de mazos con avatar y apodo del creador, detalle completo de 50 cartas con comentarios/valoraciones y constructor interactivo.*
 
 ---
