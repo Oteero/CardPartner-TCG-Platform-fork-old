@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import {
   BookOpen,
   ChevronDown,
@@ -11,6 +11,8 @@ import {
   LogOut,
   Menu,
   Newspaper,
+  PackageOpen,
+  Search,
   Trophy,
   Users,
   X,
@@ -32,14 +34,18 @@ const deckItems = [
   { to: '/mazos', label: 'Comunidad', icon: Users },
   { to: '/mazos/meta', label: 'META Decks', icon: Crown },
   { to: '/deck-builder', label: 'Constructor de mazos', icon: Hammer },
+  { to: '/simulador', label: 'Simulador de Partida', icon: Gamepad2 },
+  { to: '/sobres', label: 'Abrir Sobres', icon: PackageOpen },
 ];
 
-export function Navbar() {
+export function Navbar({ onOpenSearch }: { onOpenSearch?: () => void }) {
   const { usuario, logout } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<'social' | 'mazos' | null>(null);
   const [mobileGroup, setMobileGroup] = useState<'social' | 'mazos' | null>(null);
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 32, restDelta: 0.001 });
 
   useEffect(() => {
     setMobileOpen(false);
@@ -197,10 +203,24 @@ export function Navbar() {
 
         {/* Desktop actions */}
         <div className="hidden items-center gap-2.5 lg:flex">
+          {onOpenSearch && (
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              aria-label="Abrir buscador rápido (Ctrl+K)"
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-white/12 bg-surface/80 px-3.5 text-xs font-medium text-ink-muted transition-[border-color,color,background-color] duration-150 hover:border-white/25 hover:bg-surface-hover hover:text-ink"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Buscar…</span>
+              <kbd className="rounded border border-white/12 bg-base/80 px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+                Ctrl K
+              </kbd>
+            </button>
+          )}
           {usuario ? (
             <>
-              <a
-                href="/CardPartner/UsuarioServlet?accion=mi_perfil"
+              <Link
+                to="/perfil"
                 className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-surface py-1 pl-1 pr-3.5 transition-[border-color,background-color] duration-150 hover:border-accent/50 hover:bg-surface-hover"
               >
                 <img
@@ -214,7 +234,7 @@ export function Navbar() {
                 <span className="max-w-[110px] truncate text-sm font-semibold text-ink">
                   {usuario.apodoUsuario}
                 </span>
-              </a>
+              </Link>
               <button
                 type="button"
                 onClick={() => logout()}
@@ -235,17 +255,36 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-          aria-expanded={mobileOpen}
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/12 bg-surface text-ink transition-[background-color,border-color] duration-150 hover:bg-surface-hover lg:hidden"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile actions */}
+        <div className="flex items-center gap-2 lg:hidden">
+          {onOpenSearch && (
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              aria-label="Abrir buscador"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/12 bg-surface text-ink transition-[background-color,border-color] duration-150 hover:bg-surface-hover"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={mobileOpen}
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/12 bg-surface text-ink transition-[background-color,border-color] duration-150 hover:bg-surface-hover"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
+
+      {/* Scroll Progress Hairline */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX }}
+        className="h-[2px] w-full origin-left bg-gradient-to-r from-accent via-rose-400 to-gold"
+      />
 
       {/* Mobile Drawer */}
       <AnimatePresence>
@@ -344,12 +383,12 @@ export function Navbar() {
             <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-4">
               {usuario ? (
                 <>
-                  <a
-                    href="/CardPartner/UsuarioServlet?accion=mi_perfil"
+                  <Link
+                    to="/perfil"
                     className={buttonClasses('secondary', 'md', 'w-full')}
                   >
                     Perfil
-                  </a>
+                  </Link>
                   <button
                     type="button"
                     onClick={() => logout()}

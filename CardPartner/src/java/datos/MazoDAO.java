@@ -511,7 +511,13 @@ public class MazoDAO {
                 carta.setIdCarta(rs.getString("id_carta"));
                 carta.setNombreCarta(rs.getString("nombre_carta"));
                 carta.setImagen(rs.getString("imagen"));
+                carta.setTipo(rs.getString("tipo"));
+                carta.setArquetipo(rs.getString("arquetipo"));
                 carta.setColor(rs.getString("color"));
+                carta.setCoste(rs.getInt("coste"));
+                carta.setPoder(rs.getInt("poder"));
+                carta.setAtributoCarta(rs.getString("atributo_combate"));
+                carta.setPrecio(rs.getDouble("precio_mercado"));
                 cc.setCarta(carta);
                 lista.add(cc);
             }

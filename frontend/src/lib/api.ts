@@ -10,7 +10,9 @@ import type {
   InicioResponse,
   MazoDetailResponse,
   MazosListResponse,
+  PerfilResponse,
   TcgsListResponse,
+  ComentarioDto,
 } from '@/types/api';
 
 export class ApiError extends Error {
@@ -150,6 +152,14 @@ export function apiLogin(payload: { email: string; password: string; recordar?: 
   });
 }
 
+export function apiGoogleLogin(credential: string) {
+  return apiFetch<AuthLoginResponse>('/api/auth/google', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ credential }),
+  });
+}
+
 export function apiRegister(formData: FormData) {
   return apiFetch<AuthLoginResponse>('/api/auth/register', {
     method: 'POST',
@@ -204,5 +214,52 @@ export function deckBuilderSave(payload: {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+  });
+}
+
+export function fetchPerfil() {
+  return apiFetch<PerfilResponse>('/api/perfil');
+}
+
+export function apiValorarMazo(idMazo: number, puntuacion: number) {
+  return apiFetch<{ notaMedia: number; totalVotos: number; miVoto: number }>(
+    '/api/social/valorar',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idMazo, puntuacion }),
+    },
+  );
+}
+
+export function apiCrearComentario(idMazo: number, contenido: string) {
+  return apiFetch<{ comentarios: ComentarioDto[] }>('/api/social/comentar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idMazo, contenido }),
+  });
+}
+
+export function apiBorrarComentario(idComentario: number, idMazo: number) {
+  return apiFetch<{ comentarios: ComentarioDto[] }>('/api/social/comentario/borrar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idComentario, idMazo }),
+  });
+}
+
+export function apiToggleWishlist(idCarta: string) {
+  return apiFetch<{ enWishlist: boolean }>('/api/social/wishlist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idCarta }),
+  });
+}
+
+export function apiToggleFavorito(idMazo: number) {
+  return apiFetch<{ enFavoritos: boolean }>('/api/social/favorito', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idMazo }),
   });
 }

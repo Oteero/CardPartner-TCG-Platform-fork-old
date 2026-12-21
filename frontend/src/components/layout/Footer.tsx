@@ -16,6 +16,8 @@ const footerCols = [
       { to: '/mazos', label: 'Comunidad' },
       { to: '/mazos/meta', label: 'META Decks' },
       { to: '/deck-builder', label: 'Constructor de Mazos' },
+      { to: '/simulador', label: 'Simulador de Partida' },
+      { to: '/sobres', label: 'Abrir Sobres' },
     ],
   },
   {

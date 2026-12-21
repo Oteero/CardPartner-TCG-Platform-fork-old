@@ -22,11 +22,14 @@ export function TcgImage({
   priority = false,
 }: TcgImageProps) {
   const imgRef = useRef<HTMLImageElement>(null);
+  const normalizedSrc =
+    src && !src.toLowerCase().endsWith('/img/logo.png') ? src : null;
+
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(!src);
+  const [failed, setFailed] = useState(!normalizedSrc);
 
   useLayoutEffect(() => {
-    if (!src) {
+    if (!normalizedSrc) {
       setFailed(true);
       setLoaded(false);
       return;
@@ -44,7 +47,7 @@ export function TcgImage({
       setLoaded(false);
       setFailed(false);
     }
-  }, [src]);
+  }, [normalizedSrc]);
 
   return (
     <div
@@ -88,7 +91,7 @@ export function TcgImage({
       ) : (
         <img
           ref={imgRef}
-          src={src ?? ''}
+          src={normalizedSrc ?? ''}
           alt={alt}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"

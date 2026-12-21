@@ -1,18 +1,39 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
-import { apiLogin } from '@/lib/api';
+import { apiGoogleLogin, apiLogin } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { BrandEmblem } from '@/components/layout/BrandEmblem';
 import { EASE_OUT } from '@/lib/motion';
+
+const GOOGLE_CLIENT_ID =
+  '825568955910-g3ogkeqqj3ajurck5gd7bgfci04irrot.apps.googleusercontent.com';
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (cfg: {
+            client_id: string;
+            callback: (res: { credential: string }) => void;
+            auto_select?: boolean;
+          }) => void;
+          renderButton: (el: HTMLElement, options: Record<string, unknown>) => void;
+        };
+      };
+    };
+  }
+}
 
 export function LoginPage() {
   const { setUsuario } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/';
+  const googleBtnRef = useRef<HTMLDivElement>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,6 +41,62 @@ export function LoginPage() {
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const initGoogle = () => {
+      if (cancelled || !window.google?.accounts?.id || !googleBtnRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (response) => {
+          setError(null);
+          setSubmitting(true);
+          try {
+            const res = await apiGoogleLogin(response.credential);
+            setUsuario(res.usuario);
+            navigate(redirectTo, { replace: true });
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Error al iniciar sesión con Google.');
+          } finally {
+            setSubmitting(false);
+          }
+        },
+        auto_select: false,
+      });
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        type: 'standard',
+        shape: 'rectangular',
+        theme: 'filled_black',
+        text: 'continue_with',
+        size: 'large',
+        locale: 'es',
+        width: 320,
+        logo_alignment: 'center',
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      initGoogle();
+    } else {
+      const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+      if (existing) {
+        existing.addEventListener('load', initGoogle, { once: true });
+      } else {
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.addEventListener('load', initGoogle, { once: true });
+        document.body.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate, redirectTo, setUsuario]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -116,6 +193,14 @@ export function LoginPage() {
             )}
           </Button>
         </form>
+
+        <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+          <span className="h-px flex-1 bg-white/10" />
+          <span>O continúa con</span>
+          <span className="h-px flex-1 bg-white/10" />
+        </div>
+
+        <div ref={googleBtnRef} className="flex min-h-[44px] w-full items-center justify-center" />
 
         <div className="mt-6 text-center text-sm text-ink-muted">
           ¿No tienes cuenta?{' '}

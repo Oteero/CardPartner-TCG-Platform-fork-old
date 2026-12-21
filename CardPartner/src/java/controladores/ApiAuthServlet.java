@@ -16,9 +16,12 @@ import jakarta.servlet.http.Part;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import modelo.Usuario;
 
 @WebServlet(name = "ApiAuthServlet", urlPatterns = {"/api/auth/*"})
@@ -53,6 +56,9 @@ public class ApiAuthServlet extends HttpServlet {
                 break;
             case "/register":
                 handleRegister(request, response);
+                break;
+            case "/google":
+                handleGoogleLogin(request, response);
                 break;
             case "/logout":
                 handleLogout(request, response);
@@ -199,6 +205,68 @@ public class ApiAuthServlet extends HttpServlet {
             System.err.println("Error en ApiAuthServlet (register): " + e.getMessage());
             ApiJsonUtil.sendError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                     "Problemas técnicos al crear la cuenta. Inténtalo más tarde.");
+        }
+    }
+
+    private void handleGoogleLogin(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        JsonObject body = readJsonBody(request);
+        String tokenRecibido = getString(body, "credential");
+        if (tokenRecibido == null || tokenRecibido.trim().isEmpty()) {
+            ApiJsonUtil.sendError(response, HttpServletResponse.SC_BAD_REQUEST,
+                    "No se recibió el token de Google.");
+            return;
+        }
+
+        try {
+            String[] chunks = tokenRecibido.split("\\.");
+            if (chunks.length != 3) {
+                ApiJsonUtil.sendError(response, HttpServletResponse.SC_BAD_REQUEST, "Token de Google inválido.");
+                return;
+            }
+            String payloadJson = new String(Base64.getUrlDecoder().decode(chunks[1]), StandardCharsets.UTF_8);
+            JsonObject claims = GSON.fromJson(payloadJson, JsonObject.class);
+            String emailGoogle = getString(claims, "email");
+            String nombreGoogle = getString(claims, "name");
+
+            if (emailGoogle == null || emailGoogle.trim().isEmpty()) {
+                ApiJsonUtil.sendError(response, HttpServletResponse.SC_BAD_REQUEST,
+                        "El token de Google no contiene un correo válido.");
+                return;
+            }
+
+            UsuarioDAO dao = new UsuarioDAO();
+            Usuario usuarioActual = dao.obtenerUsuarioPorEmail(emailGoogle.trim());
+
+            if (usuarioActual == null) {
+                usuarioActual = new Usuario();
+                usuarioActual.setEmail(emailGoogle.trim());
+                usuarioActual.setApodoUsuario(
+                        nombreGoogle != null && !nombreGoogle.trim().isEmpty()
+                                ? nombreGoogle.trim()
+                                : "UsuarioGoogle"
+                );
+                usuarioActual.setRol("JUGADOR");
+                usuarioActual.setPassword(PasswordUtil.hashPassword(UUID.randomUUID().toString()));
+                int idGenerado = dao.registrarUsuario(usuarioActual);
+                if (idGenerado <= 0) {
+                    ApiJsonUtil.sendError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                            "No se pudo registrar el usuario de Google.");
+                    return;
+                }
+                usuarioActual.setIdUsuario(idGenerado);
+            }
+
+            HttpSession session = request.getSession(true);
+            session.setAttribute("usuarioActivo", usuarioActual);
+            session.setMaxInactiveInterval(60 * 60 * 24);
+
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("usuario", ApiJsonUtil.toUsuarioResumenDto(usuarioActual));
+            ApiJsonUtil.sendJson(response, HttpServletResponse.SC_OK, payload);
+        } catch (Exception e) {
+            System.err.println("Error en ApiAuthServlet (google): " + e.getMessage());
+            ApiJsonUtil.sendError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    "Error al iniciar sesión con Google.");
         }
     }
 

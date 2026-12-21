@@ -2,6 +2,7 @@ package controladores;
 
 import datos.CartaDAO;
 import datos.ComentarioDAO;
+import datos.ConnectionPool;
 import datos.MazoDAO;
 import datos.ValoracionDAO;
 import jakarta.servlet.ServletException;
@@ -11,6 +12,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -115,12 +119,16 @@ public class ApiMazosServlet extends HttpServlet {
 
             List<ContieneCarta> listaCartas = mazoDAO.obtenerCartasDeUnMazo(idMazo);
             List<Map<String, Object>> cartasDto = new ArrayList<>();
+            double precioEstimado = 0.0;
             for (ContieneCarta cc : listaCartas) {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("idCarta", cc.getIdCarta());
                 item.put("cantidad", cc.getCantidad());
                 item.put("carta", ApiJsonUtil.toCartaDto(cc.getCarta()));
                 cartasDto.add(item);
+                if (cc.getCarta() != null && cc.getCarta().getPrecio() > 0 && !cc.getIdCarta().equals(mazo.getIdCartaLider())) {
+                    precioEstimado += cc.getCantidad() * cc.getCarta().getPrecio();
+                }
             }
 
             ComentarioDAO comentarioDAO = new ComentarioDAO();
@@ -136,6 +144,7 @@ public class ApiMazosServlet extends HttpServlet {
 
             Double miVoto = null;
             boolean esMiMazo = false;
+            boolean enFavoritos = false;
             HttpSession session = request.getSession(false);
             if (session != null && session.getAttribute("usuarioActivo") != null) {
                 Usuario usuarioActivo = (Usuario) session.getAttribute("usuarioActivo");
@@ -144,6 +153,7 @@ public class ApiMazosServlet extends HttpServlet {
                 if (v != null) {
                     miVoto = (double) v.getPuntuacion();
                 }
+                enFavoritos = estaEnFavoritos(usuarioActivo.getIdUsuario(), idMazo);
             }
 
             String traduccionMazo = null;
@@ -172,6 +182,8 @@ public class ApiMazosServlet extends HttpServlet {
             payload.put("totalVotos", totalVotos);
             payload.put("miVoto", miVoto);
             payload.put("esMiMazo", esMiMazo);
+            payload.put("enFavoritos", enFavoritos);
+            payload.put("precioEstimado", Math.round(precioEstimado * 100.0) / 100.0);
             payload.put("traduccionMazo", traduccionMazo);
             payload.put("idComentarioTraducido", idComentarioTraducido);
             payload.put("traduccionComentario", traduccionComentario);
@@ -181,6 +193,21 @@ public class ApiMazosServlet extends HttpServlet {
             System.err.println("Error en ApiMazosServlet (detalle): " + e.getMessage());
             ApiJsonUtil.sendError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                     "Error al cargar el detalle del mazo.");
+        }
+    }
+
+    private boolean estaEnFavoritos(int idUsuario, int idMazo) throws SQLException {
+        ConnectionPool pool = ConnectionPool.getInstance();
+        Connection con = pool.getConnection();
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT 1 FROM GUARDA_MAZO WHERE id_usuario = ? AND id_mazo = ?")) {
+            ps.setInt(1, idUsuario);
+            ps.setInt(2, idMazo);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } finally {
+            pool.freeConnection(con);
         }
     }
 

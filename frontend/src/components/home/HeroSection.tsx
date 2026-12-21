@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'motion/react';
-import { ExternalLink, Flame, Hammer, Layers } from 'lucide-react';
+import { Flame, Gamepad2, Hammer, Layers } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClasses } from '@/components/ui/Button';
 import { TcgImage } from '@/components/tcg/TcgImage';
@@ -120,10 +120,10 @@ export function HeroSection({ featuredCards, totalCartas }: HeroSectionProps) {
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0.9, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.12, ease: EASE_OUT }}
-            className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-secondary sm:text-base"
+            transition={{ duration: 0.28, delay: 0.08, ease: EASE_OUT }}
+            className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-secondary sm:text-[16px]"
           >
             Catálogo actualizado, constructor de mazos con validación automática de reglas, comunidad y traducciones contextuales con IA en un solo lugar.
           </motion.p>
@@ -140,22 +140,19 @@ export function HeroSection({ featuredCards, totalCartas }: HeroSectionProps) {
             <Link to="/cartas" className={buttonClasses('secondary', 'lg', 'justify-center')}>
               <Layers className="h-4 w-4" /> Explorar Cartas
             </Link>
-            <a
-              href="https://optcgsim.com/"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              to="/simulador"
               className={buttonClasses('glass', 'lg', 'justify-center')}
             >
-              <ExternalLink className="h-4 w-4" /> Simulador
-            </a>
+              <Gamepad2 className="h-4 w-4" /> Simulador
+            </Link>
           </motion.div>
         </div>
 
-        {/* Decorative middle layer — fanned TCG cards (desktop only) */}
+        {/* Decorative middle layer — clickable fanned TCG cards (desktop only) */}
         <motion.div
           style={{ y: fanY }}
           className="relative hidden h-[340px] items-center justify-center lg:col-span-5 lg:flex"
-          aria-hidden="true"
         >
           <div
             ref={fanRef}
@@ -166,9 +163,11 @@ export function HeroSection({ featuredCards, totalCartas }: HeroSectionProps) {
                 initial={{ opacity: 0, y: 26, rotate: -18 }}
                 animate={{ opacity: 1, y: 0, rotate: -13 }}
                 transition={{ duration: 0.5, delay: 0.12, ease: EASE_OUT }}
-                className="absolute left-0 top-10 w-[180px] overflow-hidden rounded-2xl border border-white/15 bg-surface shadow-[0_24px_48px_rgba(0,0,0,0.65)]"
+                className="absolute left-0 top-10 w-[180px] overflow-hidden rounded-2xl border border-white/15 bg-surface shadow-[0_24px_48px_rgba(0,0,0,0.65)] transition-transform duration-200 hover:-translate-y-2 hover:z-20"
               >
-                <TcgImage src={cards[0].imagen} alt={cards[0].nombreCarta} fit="cover" priority />
+                <Link to={`/cartas/${encodeURIComponent(cards[0].idCarta)}`} title={cards[0].nombreCarta}>
+                  <TcgImage src={cards[0].imagen} alt={cards[0].nombreCarta} fit="cover" priority />
+                </Link>
               </motion.div>
             )}
             {cards[1] && (
@@ -176,9 +175,11 @@ export function HeroSection({ featuredCards, totalCartas }: HeroSectionProps) {
                 initial={{ opacity: 0, y: 28, rotate: 16 }}
                 animate={{ opacity: 1, y: 0, rotate: 11 }}
                 transition={{ duration: 0.5, delay: 0.18, ease: EASE_OUT }}
-                className="absolute right-0 top-10 w-[180px] overflow-hidden rounded-2xl border border-white/15 bg-surface shadow-[0_24px_48px_rgba(0,0,0,0.65)]"
+                className="absolute right-0 top-10 w-[180px] overflow-hidden rounded-2xl border border-white/15 bg-surface shadow-[0_24px_48px_rgba(0,0,0,0.65)] transition-transform duration-200 hover:-translate-y-2 hover:z-20"
               >
-                <TcgImage src={cards[1].imagen} alt={cards[1].nombreCarta} fit="cover" priority />
+                <Link to={`/cartas/${encodeURIComponent(cards[1].idCarta)}`} title={cards[1].nombreCarta}>
+                  <TcgImage src={cards[1].imagen} alt={cards[1].nombreCarta} fit="cover" priority />
+                </Link>
               </motion.div>
             )}
             {cards[2] && (
@@ -186,9 +187,11 @@ export function HeroSection({ featuredCards, totalCartas }: HeroSectionProps) {
                 initial={{ opacity: 0, y: 22, scale: 0.94 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.48, delay: 0.08, ease: EASE_OUT }}
-                className="absolute left-1/2 top-2 z-10 w-[198px] -translate-x-1/2 overflow-hidden rounded-2xl border border-gold/40 bg-surface shadow-[0_30px_65px_rgba(0,0,0,0.75)] ring-1 ring-white/15"
+                className="absolute left-1/2 top-2 z-10 w-[198px] -translate-x-1/2 overflow-hidden rounded-2xl border border-gold/40 bg-surface shadow-[0_30px_65px_rgba(0,0,0,0.75)] ring-1 ring-white/15 transition-transform duration-200 hover:-translate-y-2"
               >
-                <TcgImage src={cards[2].imagen} alt={cards[2].nombreCarta} fit="cover" priority />
+                <Link to={`/cartas/${encodeURIComponent(cards[2].idCarta)}`} title={cards[2].nombreCarta}>
+                  <TcgImage src={cards[2].imagen} alt={cards[2].nombreCarta} fit="cover" priority />
+                </Link>
               </motion.div>
             )}
           </div>

@@ -2,6 +2,7 @@ package controladores;
 
 import datos.ArticuloDAO;
 import datos.CartaDAO;
+import datos.ConnectionPool;
 import datos.MazoDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -10,6 +11,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -35,13 +39,23 @@ public class ApiInicioServlet extends HttpServlet {
             List<Articulo> guias = articuloDao.obtenerPorCategoria("GUIA", 2, 0);
             List<Articulo> noticias = articuloDao.obtenerPorCategoria("NOTICIA", 3, 0);
             List<Articulo> torneos = articuloDao.obtenerPorCategoria("TORNEO", 2, 0);
-            List<Carta> cartasDestacadas = cartaDao.filtrarCartas(null, null, new String[]{"LIDER"}, null, 3, 0);
+            List<Carta> cartasDestacadas = new ArrayList<>();
+            for (String lid : new String[]{"OP09-001", "OP05-060", "OP09-081"}) {
+                Carta c = cartaDao.obtenerCartaPorId(lid);
+                if (c != null) {
+                    cartasDestacadas.add(c);
+                }
+            }
+            if (cartasDestacadas.size() < 3) {
+                cartasDestacadas = cartaDao.filtrarCartas(null, null, new String[]{"LIDER"}, null, 3, 0);
+            }
 
             int totalCartas = cartaDao.contarTotalCartas(null, null, null, null);
             int totalMazos = mazoDao.contarTotalMazosFiltrados(null, null, null, null, null);
             int totalArticulos = articuloDao.contarPorCategoria("NOTICIA")
                     + articuloDao.contarPorCategoria("GUIA")
                     + articuloDao.contarPorCategoria("TORNEO");
+            int totalUsuarios = contarUsuarios();
 
             List<Map<String, Object>> mazosDto = new ArrayList<>();
             for (Mazo m : mazos) {
@@ -68,6 +82,7 @@ public class ApiInicioServlet extends HttpServlet {
             stats.put("totalCartas", totalCartas);
             stats.put("totalMazos", totalMazos);
             stats.put("totalArticulos", totalArticulos);
+            stats.put("totalUsuarios", totalUsuarios);
 
             HttpSession session = request.getSession(false);
             Usuario usuarioActivo = (session != null) ? (Usuario) session.getAttribute("usuarioActivo") : null;
@@ -86,6 +101,17 @@ public class ApiInicioServlet extends HttpServlet {
             System.err.println("Error en ApiInicioServlet: " + e.getMessage());
             ApiJsonUtil.sendError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                     "Error al cargar los datos de inicio.");
+        }
+    }
+
+    private int contarUsuarios() throws SQLException {
+        ConnectionPool pool = ConnectionPool.getInstance();
+        Connection con = pool.getConnection();
+        try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM USUARIO");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } finally {
+            pool.freeConnection(con);
         }
     }
 }

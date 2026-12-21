@@ -157,7 +157,7 @@ export function DecksPage({ tipo }: { tipo: 'comunidad' | 'oficial' }) {
                           ? `Winrate ${m.winrate}%`
                           : m.cartaLider?.color ?? 'Varios'}
                       </Badge>
-                      <h3 className="line-clamp-2 font-display text-base font-bold leading-snug text-ink">
+                      <h3 className="line-clamp-2 font-display text-[16px] font-bold leading-snug text-ink">
                         {m.nombreMazo}
                       </h3>
                       <p className="text-xs text-ink-muted">

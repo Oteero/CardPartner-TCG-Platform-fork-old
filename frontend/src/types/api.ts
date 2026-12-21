@@ -80,6 +80,7 @@ export interface InicioResponse {
     totalCartas: number;
     totalMazos: number;
     totalArticulos: number;
+    totalUsuarios?: number;
   };
   usuario: UsuarioResumen | null;
 }
@@ -119,6 +120,8 @@ export interface MazoDetailResponse {
   totalVotos: number;
   miVoto: number | null;
   esMiMazo: boolean;
+  enFavoritos?: boolean;
+  precioEstimado?: number;
   traduccionMazo: string | null;
   idComentarioTraducido: number | null;
   traduccionComentario: string | null;
@@ -172,4 +175,16 @@ export interface DeckBuilderCatalogResponse extends DeckBuilderState {
 export interface DeckBuilderSaveResponse {
   idMazo: number;
   message: string;
+}
+
+export interface PerfilResponse {
+  usuario: UsuarioResumen;
+  misMazos: MazoDto[];
+  favoritos: MazoDto[];
+  wishlist: CartaDto[];
+  stats: {
+    totalMazosCreados: number;
+    totalFavoritos: number;
+    totalWishlist: number;
+  };
 }

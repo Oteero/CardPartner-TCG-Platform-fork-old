@@ -47,11 +47,10 @@ public final class ApiJsonUtil {
      * Devuelve URLs absolutas https/http tal cual y prefija rutas locales con /CardPartner.
      */
     public static String normalizeImageUrl(String raw, String fallbackLocalPath) {
-        String fallback = (fallbackLocalPath != null && !fallbackLocalPath.isEmpty())
-                ? fallbackLocalPath
-                : "/CardPartner/img/logo.png";
         if (raw == null || raw.trim().isEmpty()) {
-            return fallback;
+            return (fallbackLocalPath != null && !fallbackLocalPath.isEmpty())
+                    ? fallbackLocalPath
+                    : null;
         }
         String trimmed = raw.trim();
         String lower = trimmed.toLowerCase();
@@ -77,7 +76,7 @@ public final class ApiJsonUtil {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("idCarta", c.getIdCarta());
         map.put("nombreCarta", c.getNombreCarta());
-        map.put("imagen", normalizeImageUrl(c.getImagen(), "/CardPartner/img/logo.png"));
+        map.put("imagen", normalizeImageUrl(c.getImagen(), null));
         map.put("tipo", c.getTipo());
         map.put("arquetipo", c.getArquetipo());
         map.put("color", c.getColor());
@@ -133,7 +132,13 @@ public final class ApiJsonUtil {
         map.put("fechaCreacion", a.getFechaCreacion() != null ? a.getFechaCreacion().toInstant().toString() : null);
         map.put("fechaEdicion", a.getFechaEdicion() != null ? a.getFechaEdicion().toInstant().toString() : null);
         map.put("enlaceExterno", a.getEnlaceExterno());
-        map.put("portada", normalizeImageUrl(a.getPortada(), "/CardPartner/img/tutorial.jpg"));
+        String catFallback = "/CardPartner/img/editorial/banner-noticia.jpg";
+        if ("TORNEO".equalsIgnoreCase(a.getCategoria())) {
+            catFallback = "/CardPartner/img/editorial/banner-torneo.jpg";
+        } else if ("GUIA".equalsIgnoreCase(a.getCategoria())) {
+            catFallback = "/CardPartner/img/editorial/banner-guia.jpg";
+        }
+        map.put("portada", normalizeImageUrl(a.getPortada(), catFallback));
         map.put("idAdminAutor", a.getIdAdminAutor());
         return map;
     }

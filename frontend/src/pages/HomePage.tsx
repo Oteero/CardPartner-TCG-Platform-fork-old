@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight, BookOpen, Hammer, Layers, Newspaper, Trophy } from 'lucide-react';
+import { ArrowRight, BookOpen, Hammer, Layers, Newspaper, Trophy, Users } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { HeroSection } from '@/components/home/HeroSection';
 import { Badge } from '@/components/ui/Badge';
@@ -23,6 +23,60 @@ export function HomePage() {
         featuredCards={cartasDestacadas}
         totalCartas={inicioData?.stats.totalCartas}
       />
+
+      {/* Glassmorphic Live Stats Strip */}
+      {inicioData?.stats && (
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.14, ease: EASE_OUT }}
+          className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
+        >
+          {[
+            {
+              label: 'Cartas en catálogo',
+              value: inicioData.stats.totalCartas.toLocaleString('es-ES'),
+              icon: Layers,
+              tint: 'text-emerald-300 border-emerald/25 bg-emerald/10',
+            },
+            {
+              label: 'Mazos publicados',
+              value: inicioData.stats.totalMazos.toLocaleString('es-ES'),
+              icon: Hammer,
+              tint: 'text-accent-hover border-accent/25 bg-accent/10',
+            },
+            {
+              label: 'Artículos y guías',
+              value: inicioData.stats.totalArticulos.toLocaleString('es-ES'),
+              icon: Newspaper,
+              tint: 'text-sky-300 border-sky-accent/25 bg-sky-accent/10',
+            },
+            {
+              label: 'Jugadores activos',
+              value: (inicioData.stats.totalUsuarios ?? 18).toLocaleString('es-ES'),
+              icon: Users,
+              tint: 'text-amber-300 border-gold/25 bg-gold/10',
+            },
+          ].map(({ label, value, icon: Icon, tint }) => (
+            <div
+              key={label}
+              className="flex items-center gap-3 rounded-2xl border border-white/10 bg-surface/80 px-4 py-3.5 shadow-[0_8px_22px_rgba(0,0,0,0.28)] ring-1 ring-inset ring-white/5 backdrop-blur-sm"
+            >
+              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${tint}`}>
+                <Icon className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-display text-lg font-extrabold leading-none text-ink tabular-nums sm:text-xl">
+                  {value}
+                </div>
+                <div className="mt-1 truncate text-[11px] font-medium text-ink-muted">
+                  {label}
+                </div>
+              </div>
+            </div>
+          ))}
+        </motion.section>
+      )}
 
       {/* Primary equal-height 2-column showcase */}
       <section className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
@@ -62,7 +116,7 @@ export function HomePage() {
                 <Badge variant="blue" className="mb-2.5 self-start">
                   Estrategia
                 </Badge>
-                <h3 className="line-clamp-2 font-display text-base font-bold leading-snug text-ink group-hover:text-white">
+                <h3 className="line-clamp-2 font-display text-[16px] font-bold leading-snug text-ink group-hover:text-white">
                   {guiaPrincipal.titulo}
                 </h3>
                 {guiaPrincipal.descripcion && (
@@ -176,7 +230,7 @@ export function HomePage() {
               <Hammer className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="font-display text-base font-bold text-ink">Constructor de Mazos</h3>
+              <h3 className="font-display text-[16px] font-bold text-ink">Constructor de Mazos</h3>
               <p className="mt-1 text-sm text-ink-muted">
                 Filtros por color de líder, límite de 4 copias y barra de progreso 50/50.
               </p>
@@ -191,7 +245,7 @@ export function HomePage() {
               <Layers className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="font-display text-base font-bold text-ink">
+              <h3 className="font-display text-[16px] font-bold text-ink">
                 Explorador de Cartas
                 {inicioData?.stats.totalCartas ? (
                   <span className="ml-2 text-xs font-semibold text-emerald-300">
@@ -213,7 +267,7 @@ export function HomePage() {
               <Trophy className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="font-display text-base font-bold text-ink">Torneos Competitivos</h3>
+              <h3 className="font-display text-[16px] font-bold text-ink">Torneos Competitivos</h3>
               <p className="mt-1 text-sm text-ink-muted">
                 Eventos oficiales, regionales y novedades del circuito competitivo.
               </p>

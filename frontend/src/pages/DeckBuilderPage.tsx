@@ -232,7 +232,7 @@ export function DeckBuilderPage() {
         {/* Sticky sidebar */}
         <aside className="rounded-2xl border border-white/10 bg-surface p-5 shadow-[0_14px_38px_rgba(0,0,0,0.35)] lg:sticky lg:top-[92px]">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+            <h2 className="flex items-center gap-2 font-display text-[16px] font-bold text-ink">
               <Layers className="h-4 w-4 text-accent-hover" /> Tu Mazo
             </h2>
             <span

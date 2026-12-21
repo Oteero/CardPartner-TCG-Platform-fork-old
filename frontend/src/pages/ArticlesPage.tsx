@@ -166,7 +166,7 @@ export function ArticlesPage({ tipo }: ArticlesPageProps) {
                     fit="cover"
                   />
                   <div className="flex flex-1 flex-col gap-2 p-4">
-                    <h3 className="line-clamp-2 font-display text-base font-bold leading-snug text-ink">
+                    <h3 className="line-clamp-2 font-display text-[16px] font-bold leading-snug text-ink">
                       {a.titulo}
                     </h3>
                     {a.descripcion && (

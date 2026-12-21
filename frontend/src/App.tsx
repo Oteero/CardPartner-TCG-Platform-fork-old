@@ -11,6 +11,9 @@ import { TcgsPage } from '@/pages/TcgsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { DeckBuilderPage } from '@/pages/DeckBuilderPage';
+import { ProfilePage } from '@/pages/ProfilePage';
+import { SimulatorPage } from '@/pages/SimulatorPage';
+import { PackOpenerPage } from '@/pages/PackOpenerPage';
 
 export default function App() {
   return (
@@ -30,6 +33,9 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/registro" element={<RegisterPage />} />
           <Route path="/deck-builder" element={<DeckBuilderPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
+          <Route path="/simulador" element={<SimulatorPage />} />
+          <Route path="/sobres" element={<PackOpenerPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>
       </AppLayout>
